@@ -471,6 +471,8 @@ class FP_TimeBase(FP_Type):
             date_obj = self._convertDatetime(dt_list)
             if time_unit == "year":
                 result = date_obj + relativedelta(years=value)
+            elif time_unit == "month" and precision == 1:
+                result = date_obj + relativedelta(years=int(value / 12))
             elif time_unit == "month":
                 result = date_obj + relativedelta(months=value)
             elif time_unit == "week":
