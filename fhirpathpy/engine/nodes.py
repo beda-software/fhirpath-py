@@ -307,6 +307,20 @@ class FP_TimeBase(FP_Type):
     precision_milliseconds = {4: 3_600_000, 5: 60_000, 6: 1, 7: 1}
     day_milliseconds = 86_400_000
 
+    def __eq__(self, other):
+        if isinstance(other, ResourceNode):
+            other = other.find_date_time()
+        return isinstance(other, FP_TimeBase) and self.equals(other) is True
+
+    def __hash__(self):
+        return hash(self._getDateTimeInt())
+
+    def __lt__(self, other):
+        return self.compare(other) == -1
+
+    def __gt__(self, other):
+        return self.compare(other) == 1
+
     def _extractAsMatchList(self, matchData, matchGroupsIndices, is_date=True):
         result = []
         for matchGroupIndex in matchGroupsIndices:
@@ -468,7 +482,14 @@ class FP_TimeBase(FP_Type):
         dt_list = self._getMatchAsList()
         if isinstance(self, FP_DateTime):
             precision = self._calculateDateTimePrecision(dt_list)
+            offset = dt_list[7]
             date_obj = self._convertDatetime(dt_list)
+            if offset is not None:
+                date_obj = date_obj.replace(tzinfo=datetime.strptime(offset, "%z").tzinfo)
+                if time_unit in ["year", "month", "week", "day"]:
+                    # Calendar units count in server local time, as in fhirpath.js, so a
+                    # day keeps the local wall-clock time across a DST change.
+                    date_obj = date_obj.astimezone().replace(tzinfo=None)
             if time_unit == "year":
                 result = date_obj + relativedelta(years=value)
             elif time_unit == "month" and precision == 1:
@@ -484,7 +505,10 @@ class FP_TimeBase(FP_Type):
                 result = self._add_days(date_obj, days, precision)
             else:
                 result = date_obj + self._get_truncated_delta(value, time_unit, precision)
-            return self._extractDateByPrecision(result, precision) + (dt_list[7] or "")
+            if offset is None:
+                return FP_DateTime(self._extractDateByPrecision(result, precision))
+
+            return FP_DateTime.build_in_local_timezone(result, precision)
         if isinstance(self, FP_Time):
             if time_unit not in self.unit_milliseconds:
                 raise ValueError(
@@ -494,7 +518,7 @@ class FP_TimeBase(FP_Type):
             # Time precisions 1-4 (hour to millisecond) match DateTime precisions 4-7.
             delta = self._get_truncated_delta(value, time_unit, precision + 3)
             result = self._convertTime(dt_list) + delta % timedelta(days=1)
-            return self._extractTimeByPrecision(result, precision) + (dt_list[4] or "")
+            return FP_Time(self._extractTimeByPrecision(result, precision) + (dt_list[4] or ""))
 
     def _get_truncated_delta(self, value, time_unit, precision):
         """Drop the part of the duration finer than the input's precision, rounding toward zero."""
@@ -595,12 +619,6 @@ class FP_Time(FP_TimeBase):
             return time_str
         return self.asStr
 
-    __hash__ = None
-
-    def __eq__(self, other):
-        if isinstance(other, str):
-            return self.getTimeMatchStr()
-
     def getTimeMatchStr(self):
         return self._timeMatchStr
 
@@ -687,12 +705,6 @@ class FP_DateTime(FP_TimeBase):
             return iso_str
         return self.asStr
 
-    __hash__ = None
-
-    def __eq__(self, other):
-        if isinstance(other, str):
-            return self.getDateTimeMatchStr()
-
     def __deepcopy__(self, memo):
         return type(self)(copy.deepcopy(self.asStr, memo))
 
@@ -733,7 +745,16 @@ class FP_DateTime(FP_TimeBase):
     def _calculateDateTimePrecision(self, dt_list):
         return sum(part is not None for part in dt_list[:7])
 
-    def _extractDateByPrecision(self, date_obj: datetime, precision):
+    @staticmethod
+    def build_in_local_timezone(value: datetime, precision: int) -> "FP_DateTime":
+        """Build a DateTime at the server's local offset, written as Z on a UTC server."""
+        local_value = value.astimezone()
+        offset = local_value.isoformat()[-6:]
+        local_text = FP_DateTime._extractDateByPrecision(local_value, precision)
+        return FP_DateTime(local_text + ("Z" if offset == "+00:00" else offset))
+
+    @staticmethod
+    def _extractDateByPrecision(date_obj: datetime, precision):
         shown_precision = 7 if precision == 6 and date_obj.microsecond else precision
         format = {
             1: "%Y",
@@ -789,6 +810,8 @@ class ResourceNode:
     def __eq__(self, value):
         if isinstance(value, ResourceNode):
             return self.data == value.data
+        if isinstance(value, FP_TimeBase):
+            return value == self
         return self.data == value
 
     def __hash__(self):
@@ -815,6 +838,11 @@ class ResourceNode:
 
     def toJSON(self):
         return json.dumps(self.data)
+
+    def find_date_time(self):
+        """Return a date, dateTime, instant or time node's value as a typed value, else None."""
+        date_time_class = TypeInfo.type_to_class_with_check_string.get(self.path)
+        return date_time_class(self.data) if date_time_class else None
 
     @staticmethod
     def create_node(data, path=None, _data=None, propName=None, index=None):
@@ -845,6 +873,7 @@ class TypeInfo:
     type_to_class_with_check_string = {
         "date": FP_DateTime,
         "dateTime": FP_DateTime,
+        "instant": FP_DateTime,
         "time": FP_Time,
     }
 

@@ -119,7 +119,7 @@ def to_string(ctx, coll):
     if len(coll) != 1:
         return []
 
-    value = util.get_data(coll[0])
+    value = util.get_text(util.get_data(coll[0]))
     return str(value)
 
 
@@ -135,7 +135,7 @@ def to_date_time(ctx, coll):
     if ln != 1:
         return []
 
-    value = util.get_data(coll[0])
+    value = util.get_text(util.get_data(coll[0]))
     dateTimeObject = nodes.FP_DateTime(value)
 
     if not dateTimeObject:
@@ -152,7 +152,7 @@ def to_time(ctx, coll):
     if ln != 1:
         return []
 
-    value = util.get_data(coll[0])
+    value = util.get_text(util.get_data(coll[0]))
     timeObject = nodes.FP_Time(value)
 
     if not timeObject:
@@ -169,7 +169,7 @@ def to_date(ctx, coll):
     if ln != 1:
         return []
 
-    value = util.get_data(coll[0])
+    value = util.get_text(util.get_data(coll[0]))
     dateObject = nodes.FP_DateTime(value)
 
     if not dateObject:
