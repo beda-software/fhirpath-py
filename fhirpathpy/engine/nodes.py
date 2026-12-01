@@ -484,36 +484,15 @@ class FP_TimeBase(FP_Type):
                 result = date_obj + self._get_truncated_delta(value, time_unit, precision)
             return self._extractDateByPrecision(result, precision) + (dt_list[7] or "")
         if isinstance(self, FP_Time):
+            if time_unit not in self.unit_milliseconds:
+                raise ValueError(
+                    "For time arithmetic, the unit of the quantity must be one of: hours, minutes, seconds, milliseconds"
+                )
             precision = self._calculateTimePrecision(dt_list)
-            date_obj = self._convertTime(dt_list)
-            if precision == 2:
-                if time_unit == "hour":
-                    result = date_obj + relativedelta(minutes=value * 60)
-                if time_unit == "minute":
-                    result = date_obj + relativedelta(minutes=value)
-                if time_unit == "second":
-                    minutes = math.floor(value / 60) if value >= 0 else math.ceil(value / 60)
-                    result = date_obj + relativedelta(minutes=minutes)
-                if time_unit == "millisecond":
-                    minutes = (
-                        math.floor(value / (60 * 1000))
-                        if value >= 0
-                        else math.ceil(value / (60 * 1000))
-                    )
-                    result = date_obj + relativedelta(minutes=minutes)
-            if precision in [3, 4]:
-                if time_unit == "hour":
-                    result = date_obj + relativedelta(minutes=value * 60)
-                if time_unit == "minute":
-                    result = date_obj + relativedelta(minutes=value)
-                if time_unit == "second":
-                    milliseconds = float(str(time_quantity).split()[0]) * 1000
-                    result = date_obj + relativedelta(microseconds=milliseconds * 1000)
-                if time_unit == "millisecond":
-                    result = date_obj + relativedelta(microseconds=int(value * 1000))
-            return (
-                self._extractTimeByPrecision(result, precision if precision < 3 else 4) + dt_list[4]
-            )
+            # Time precisions 1-4 (hour to millisecond) match DateTime precisions 4-7.
+            delta = self._get_truncated_delta(value, time_unit, precision + 3)
+            result = self._convertTime(dt_list) + delta % timedelta(days=1)
+            return self._extractTimeByPrecision(result, precision) + (dt_list[4] or "")
 
     def _get_truncated_delta(self, value, time_unit, precision):
         """Drop the part of the duration finer than the input's precision, rounding toward zero."""
@@ -592,6 +571,7 @@ class FP_Time(FP_TimeBase):
                 "%H:%M%z",
                 "%H:%M",
                 "%H%z",
+                "%H",
             ]
 
             for fmt in formats:
@@ -605,7 +585,8 @@ class FP_Time(FP_TimeBase):
                     continue
 
     def __str__(self):
-        if self._pyTimeObject:
+        is_hour_only = len(self.asStr) == 2
+        if self._pyTimeObject and not is_hour_only:
             time_str = self._pyTimeObject.isoformat()
             if "." in time_str:
                 time_str = time_str[: time_str.index(".") + 4]
@@ -638,8 +619,10 @@ class FP_Time(FP_TimeBase):
         return None
 
     def _extractTimeByPrecision(self, date_obj, precision):
-        format = {1: "T%H", 2: "T%H:%M", 3: "T%H:%M:%S", 4: "T%H:%M:%S.%f"}
-        return date_obj.strftime(format.get(precision)) if precision in format else None
+        shown_precision = 4 if precision == 3 and date_obj.microsecond else precision
+        format = {1: "%H", 2: "%H:%M", 3: "%H:%M:%S", 4: "%H:%M:%S.%f"}
+        formatted_time = date_obj.strftime(format[shown_precision])
+        return formatted_time[:-3] if shown_precision == 4 else formatted_time
 
     def _calculateTimePrecision(self, dt_list):
         return sum(1 for i in dt_list[0:4] if i is not None)
