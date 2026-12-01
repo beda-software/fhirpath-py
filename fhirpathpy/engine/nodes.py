@@ -6,7 +6,7 @@ from collections import abc
 from datetime import datetime, timedelta, timezone
 from decimal import ROUND_HALF_UP, ROUND_UP, Decimal
 
-from dateutil import parser, tz
+from dateutil import parser
 from dateutil.relativedelta import relativedelta
 
 timeRE = (
@@ -303,6 +303,9 @@ class FP_TimeBase(FP_Type):
         {"key": "second", "value": 1},
         {"key": "tz", "value": (60 * 60)},
     ]
+    unit_milliseconds = {"hour": 3_600_000, "minute": 60_000, "second": 1000, "millisecond": 1}
+    precision_milliseconds = {4: 3_600_000, 5: 60_000, 6: 1, 7: 1}
+    day_milliseconds = 86_400_000
 
     def _extractAsMatchList(self, matchData, matchGroupsIndices, is_date=True):
         result = []
@@ -453,86 +456,33 @@ class FP_TimeBase(FP_Type):
         return 1
 
     def plus(self, time_quantity):
-        value = int(time_quantity.value)
         time_unit = FP_Quantity._arithmetic_duration_units.get(time_quantity.unit)
         if time_unit is None:
             valid_units = ", ".join(FP_Quantity._arithmetic_duration_units.keys())
             raise ValueError(
                 f"For date/time arithmetic, the unit of the quantity must be one of the following time-based units: {valid_units}"
             )
+
+        is_fractional_unit = time_unit in ["second", "millisecond"]
+        value = time_quantity.value if is_fractional_unit else int(time_quantity.value)
         dt_list = self._getMatchAsList()
         if isinstance(self, FP_DateTime):
-            precision = self._calculatePrecision(dt_list)
+            precision = self._calculateDateTimePrecision(dt_list)
             date_obj = self._convertDatetime(dt_list)
             if time_unit == "year":
                 result = date_obj + relativedelta(years=value)
-            if time_unit == "month":
+            elif time_unit == "month":
                 result = date_obj + relativedelta(months=value)
-            if time_unit in ["day", "week"]:
-                if time_unit == "week":
-                    value *= 7
-                if precision == 1:
-                    years = math.floor(value / 365) if value >= 0 else math.ceil(value / 365)
-                    result = date_obj + relativedelta(years=years)
-                elif precision == 2:
-                    months = math.floor(value / 30) if value >= 0 else math.ceil(value / 30)
-                    result = date_obj + relativedelta(months=months)
-                else:
-                    result = date_obj + relativedelta(days=value)
-            if time_unit in ["hour"]:
-                if precision == 2:
-                    months = (
-                        math.floor(value / (24 * 30))
-                        if value >= 0
-                        else math.ceil(value / (24 * 30))
-                    )
-                    result = date_obj + relativedelta(months=months)
-                if precision == 3:
-                    days = math.floor(value / 24) if value >= 0 else math.ceil(value / 24)
-                    result = date_obj + relativedelta(days=days)
-                if precision == 7:
-                    result = date_obj + timedelta(hours=value)
-            if time_unit in ["minute", "second", "millisecond"]:
-                if precision == 4:
-                    if time_unit == "minute":
-                        hours = math.floor(value / 60) if value >= 0 else math.ceil(value / 60)
-                        result = date_obj + relativedelta(hours=hours)
-                    if time_unit == "second":
-                        hours = (
-                            math.floor(value / (60 * 60))
-                            if value >= 0
-                            else math.ceil(value / (60 * 60))
-                        )
-                        result = date_obj + relativedelta(hours=hours)
-                    if time_unit == "millisecond":
-                        hours = (
-                            math.floor(value / (60 * 60 * 1000))
-                            if value >= 0
-                            else math.ceil(value / (60 * 60 * 1000))
-                        )
-                        result = date_obj + relativedelta(hours=hours)
-                if precision == 5:
-                    if time_unit == "minute":
-                        minutes = math.floor(value) if value >= 0 else math.ceil(value)
-                        result = date_obj + relativedelta(minutes=minutes)
-                    if time_unit == "second":
-                        minutes = math.floor(value / 60) if value >= 0 else math.ceil(value / 60)
-                        result = date_obj + relativedelta(minutes=minutes)
-                    if time_unit == "millisecond":
-                        minutes = (
-                            math.floor(value / (60 * 1000))
-                            if value >= 0
-                            else math.ceil(value / (60 * 1000))
-                        )
-                        result = date_obj + relativedelta(minutes=minutes)
-                if precision == 7:
-                    if time_unit == "minute":
-                        result = date_obj + timedelta(minutes=value)
-                    if time_unit == "second":
-                        result = date_obj + timedelta(seconds=value)
-                    if time_unit == "millisecond":
-                        result = date_obj + timedelta(milliseconds=value)
-            return self._extractDateByPrecision(result, precision)
+            elif time_unit == "week":
+                result = self._add_days(date_obj, value * 7, precision)
+            elif time_unit == "day":
+                result = self._add_days(date_obj, value, precision)
+            elif precision < 4:
+                days = int(value * self.unit_milliseconds[time_unit] / self.day_milliseconds)
+                result = self._add_days(date_obj, days, precision)
+            else:
+                result = date_obj + self._get_truncated_delta(value, time_unit, precision)
+            return self._extractDateByPrecision(result, precision) + (dt_list[7] or "")
         if isinstance(self, FP_Time):
             precision = self._calculateTimePrecision(dt_list)
             date_obj = self._convertTime(dt_list)
@@ -560,10 +510,26 @@ class FP_TimeBase(FP_Type):
                     milliseconds = float(str(time_quantity).split()[0]) * 1000
                     result = date_obj + relativedelta(microseconds=milliseconds * 1000)
                 if time_unit == "millisecond":
-                    result = date_obj + relativedelta(microseconds=value * 1000)
+                    result = date_obj + relativedelta(microseconds=int(value * 1000))
             return (
                 self._extractTimeByPrecision(result, precision if precision < 3 else 4) + dt_list[4]
             )
+
+    def _get_truncated_delta(self, value, time_unit, precision):
+        """Drop the part of the duration finer than the input's precision, rounding toward zero."""
+        step = self.precision_milliseconds[precision]
+        milliseconds = int(value * self.unit_milliseconds[time_unit] / step) * step
+        return timedelta(milliseconds=milliseconds)
+
+    def _add_days(self, date_obj, days, precision):
+        """Add whole days, truncated toward zero to years or months when the input has no day."""
+        if precision == 1:
+            years = math.floor(days / 365) if days >= 0 else math.ceil(days / 365)
+            return date_obj + relativedelta(years=years)
+        if precision == 2:
+            months = math.floor(days / 30) if days >= 0 else math.ceil(days / 30)
+            return date_obj + relativedelta(months=months)
+        return date_obj + relativedelta(days=days)
 
     @staticmethod
     def check_string(cls, str_val):
@@ -779,9 +745,11 @@ class FP_DateTime(FP_TimeBase):
 
         return integer_result
 
+    def _calculateDateTimePrecision(self, dt_list):
+        return sum(part is not None for part in dt_list[:7])
+
     def _extractDateByPrecision(self, date_obj: datetime, precision):
-        if date_obj.tzinfo is None or date_obj.tzinfo.utcoffset(date_obj) is None:
-            date_obj = date_obj.replace(tzinfo=tz.tzutc())
+        shown_precision = 7 if precision == 6 and date_obj.microsecond else precision
         format = {
             1: "%Y",
             2: "%Y-%m",
@@ -789,24 +757,18 @@ class FP_DateTime(FP_TimeBase):
             4: "%Y-%m-%dT%H",
             5: "%Y-%m-%dT%H:%M",
             6: "%Y-%m-%dT%H:%M:%S",
-            7: "%Y-%m-%dT%H:%M:%S",
+            7: "%Y-%m-%dT%H:%M:%S.%f",
         }
-        formatted_date = date_obj.strftime(format.get(precision, ""))
-        if precision == 7:
-            milliseconds = date_obj.strftime("%f")[:3]
-            tz_offset = date_obj.strftime("%z")
-            tz_formatted = tz_offset[:3] + ":" + tz_offset[3:]
-            formatted_date = f"{formatted_date}.{milliseconds}{tz_formatted}"
-        return formatted_date
+        formatted_date = date_obj.strftime(format[shown_precision])
+        return formatted_date[:-3] if shown_precision == 7 else formatted_date
 
     def _convertDatetime(self, date_list):
-        n_date_list = self._normalize_datetime(date_list)
-        year = n_date_list[0] if n_date_list[0] is not None else "0"
-        month = n_date_list[1] if n_date_list[1] is not None else "01"
-        day = n_date_list[2] if n_date_list[2] is not None else "01"
-        hour = n_date_list[3] if n_date_list[3] is not None else "00"
-        minute = n_date_list[4] if n_date_list[4] is not None else "00"
-        second = n_date_list[5] if n_date_list[5] is not None else "00"
+        year = date_list[0]
+        month = date_list[1] if date_list[1] is not None else "01"
+        day = date_list[2] if date_list[2] is not None else "01"
+        hour = date_list[3] if date_list[3] is not None else "00"
+        minute = date_list[4] if date_list[4] is not None else "00"
+        second = date_list[5] if date_list[5] is not None else "00"
         millisecond = date_list[6] if date_list[6] is not None else "000"
         date_string = f"{year}-{month}-{day} {hour}:{minute}:{second}.{millisecond}"
         return datetime.strptime(date_string, "%Y-%m-%d %H:%M:%S.%f")
