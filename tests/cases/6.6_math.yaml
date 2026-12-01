@@ -260,6 +260,34 @@ tests:
       result: [true]
     - expression: "@T23:59:23.005-05:00 + 1990 milliseconds = @T23:59:24.995-05:00"
       result: [true]
+    - expression: "@T12:00 + 30 minutes"
+      result: ['12:30']
+    - expression: "@T12 + 2 hours"
+      result: ['14']
+    - expression: "@T12:00:00Z + 1500 milliseconds"
+      result: ['12:00:01.500Z']
+    - expression: "@T12 + 59 minutes"
+      result: ['12']
+    - expression: "@T12:00 + 90 seconds"
+      result: ['12:01']
+    - expression: "@T23:59:23 + 2 minutes"
+      result: ['00:01:23']
+    - expression: "@T00:10 - 30 minutes"
+      result: ['23:40']
+    - expression: "@T12:00:00 + 1.5 seconds"
+      result: ['12:00:01.500']
+    - expression: "@T12:00:00.250 - 1500 milliseconds"
+      result: ['11:59:58.750']
+    - expression: "@T12 - 20000000 hours"
+      result: ['04']
+    - expression: "@T12:00 + 30 minutes = @T12:30"
+      result: [true]
+    - expression: "@T12:00 + 30 minutes > @T12:00"
+      result: [true]
+    - expression: "@T12 + 2 hours = @T15"
+      result: [false]
+    - expression: "@T12Z + 2 hours = @T14Z"
+      result: [true]
 # From the FHIRPath specification: "For precisions above seconds, the decimal
 # portion of the time-valued quantity is ignored, since date/time arithmetic
 # above seconds is performed with calendar duration semantics."

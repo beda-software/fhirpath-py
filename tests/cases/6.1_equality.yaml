@@ -299,6 +299,10 @@ tests:
         expression: '@T10:05:23-04:00 = @T14:04Z'
         result: [false]
 
+      - desc: 'Different hour-only times'
+        expression: '@T14 = @T15'
+        result: [false]
+
       - desc: 'Time literal compared with same time in resource'
         expression: '@T12:34:45 = time1.toTime()'
         result: [true]
