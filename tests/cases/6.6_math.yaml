@@ -200,6 +200,38 @@ tests:
       result: [true]
     - expression: "@2018-02-18T12:00 + 60 seconds = @2018-02-18T12:01"
       result: [true]
+    - expression: "@2026-12-01 + 1500 minutes"
+      result: ['2026-12-02']
+    - expression: "@2026-12 + 2000 hours"
+      result: ['2027-02']
+    - expression: "@2026-12-01T12:00:00Z + 30 minutes"
+      result: ['2026-12-01T12:30:00Z']
+    - expression: "@2026-12-01T12:00:00+01:00 + 30 minutes"
+      result: ['2026-12-01T12:30:00+01:00']
+    - expression: "@2026-12-01T12:00:00.000Z + 30 minutes"
+      result: ['2026-12-01T12:30:00.000Z']
+    - expression: "@2026-12-01T12:00:00 + 30 minutes"
+      result: ['2026-12-01T12:30:00']
+    - expression: "@2026-12-01T12:00:00.000+01:00 + 30 minutes"
+      result: ['2026-12-01T12:30:00.000+01:00']
+    - expression: "@2026-12-01T12 + 2 hours"
+      result: ['2026-12-01T14']
+    - expression: "@2026-12-01T12:00+01:00 + 30 minutes"
+      result: ['2026-12-01T12:30+01:00']
+    - expression: "@2026-12-01T00:10:00+01:00 - 30 minutes"
+      result: ['2026-11-30T23:40:00+01:00']
+    - expression: "@2026-12-01T12:00:00Z + 1500 milliseconds"
+      result: ['2026-12-01T12:00:01.500Z']
+    - expression: "@2026-12-01T12:00:00Z - 1 'ms'"
+      result: ['2026-12-01T11:59:59.999Z']
+    - expression: "@2026-12-01T12:00:00.000Z + 1.5 seconds"
+      result: ['2026-12-01T12:00:01.500Z']
+    - expression: "@2026-12-01T12:00:00Z - 1.5 seconds"
+      result: ['2026-12-01T11:59:58.500Z']
+    - expression: "@2026-12-01T12:00:00.250Z - 1500 milliseconds"
+      result: ['2026-12-01T11:59:58.750Z']
+    - expression: "@2026-12-31T23:30:00-05:00 + 45 minutes"
+      result: ['2027-01-01T00:15:00-05:00']
     - expression: "@T09:45:23 + 2 years"
       error: true
     - expression: "@T09:45Z + 120 seconds = @T04:47-05:00"
