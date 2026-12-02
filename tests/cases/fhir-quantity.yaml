@@ -77,4 +77,35 @@ tests:
         expression: QuestionnaireResponse.item[3].answer.value.comparator
         result:
           - '>'
+      - desc: Distinct returns a single Quantity with a comparator
+        inputfile: quantity-example.json
+        model: 'r4'
+        expression: QuestionnaireResponse.item[3].answer.value.distinct().comparator
+        result:
+          - '>'
+      - desc: A single Quantity with a comparator is distinct
+        inputfile: quantity-example.json
+        model: 'r4'
+        expression: QuestionnaireResponse.item[3].answer.value.isDistinct()
+        result:
+          - true
+      - desc: Without a model a Quantity with a comparator is a plain object
+        inputfile: quantity-example.json
+        expression: QuestionnaireResponse.item[3].answer.valueQuantity = 1 'min'
+        result:
+          - false
+      - desc: Without a model a Quantity with a comparator does not convert to a Quantity
+        inputfile: quantity-example.json
+        expression: QuestionnaireResponse.item[3].answer.valueQuantity.toQuantity()
+        result: []
+      - desc: Without a model a Quantity with a comparator is not convertible to a Quantity
+        inputfile: quantity-example.json
+        expression: QuestionnaireResponse.item[3].answer.valueQuantity.convertsToQuantity()
+        result:
+          - false
+      - desc: Without a model Quantities with a comparator are distinct objects
+        inputfile: quantity-example.json
+        expression: QuestionnaireResponse.item.answer.valueQuantity.distinct().count()
+        result:
+          - 4
 

@@ -61,8 +61,14 @@ def copy_deepcopy_test():
     assert deepcopy_1[0] == "2018"
 
 
-def to_quantity_with_comparator_test():
+@pytest.mark.parametrize(
+    "expression",
+    [
+        "QuestionnaireResponse.item[3].answer.value.toQuantity()",
+        "QuestionnaireResponse.item[3].answer.value = 1 'min'",
+    ],
+)
+def convert_quantity_with_comparator_test(expression):
     resource = resources["quantity-example.json"]
-    expression = "QuestionnaireResponse.item[3].answer.value.toQuantity()"
     with pytest.raises(ValueError, match="Cannot convert a FHIR.Quantity"):
         evaluate(resource, expression, {}, models["r4"])

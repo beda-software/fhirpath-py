@@ -32,6 +32,30 @@ tests:
       result:
         - true
 
+    - desc: '** primitive date with an id-only element equals the date'
+      inputfile: patient-element-id-example.json
+      model: r4
+      expression:
+        - Patient.birthDate = @1974-12-25
+        - Patient.birthDate ~ @1974-12-25
+        - Patient.where(birthDate = @1974-12-25).exists()
+      result:
+        - true
+
+    - desc: '** primitive date with an id-only element is not unequal to the date'
+      inputfile: patient-element-id-example.json
+      model: r4
+      expression: Patient.birthDate != @1974-12-25
+      result:
+        - false
+
+    - desc: '** a date followed by another element is not the date'
+      inputfile: patient-element-id-example.json
+      model: r4
+      expression: (Patient.birthDate.first() | Patient.name) = @1974-12-25
+      result:
+        - false
+
     # https://www.hl7.org/fhir/fhirpath.html#functions
   - 'group: Additional functions':
     - desc: 'extension(url : string) : collection'

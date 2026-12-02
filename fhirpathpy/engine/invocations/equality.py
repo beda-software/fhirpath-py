@@ -171,9 +171,24 @@ def remove_duplicate_extension(list):
     This is a temporary solution for cases where the list contains 2 items with the same key,
     like birthDate and _birthDate. Needs to be fixed to a better solution.
     """
-    if len(list) == 2 and isinstance(list[1], nodes.ResourceNode) and "extension" in list[1].data:
+    if (
+        len(list) == 2
+        and isinstance(list[1], nodes.ResourceNode)
+        and ("extension" in list[1].data or is_date_element(list[0], list[1]))
+    ):
         return list[:1]
     return list
+
+
+def is_date_element(value, element: nodes.ResourceNode) -> bool:
+    """Tell whether the element node holds the id or extensions of a typed date value."""
+    return (
+        isinstance(value, nodes.ResourceNode)
+        and value.date_time is not None
+        and isinstance(element.data, abc.Mapping)
+        and element.path == value.path
+        and element.propName == value.propName
+    )
 
 
 def typecheck(a, b):
@@ -238,9 +253,8 @@ def typecheck(a, b):
 
 def get_comparable_data(value):
     """Return a resource date, dateTime, instant or time as a typed value, other values as data."""
-    if isinstance(value, nodes.ResourceNode):
-        converted = value.convert_data()
-        return converted if isinstance(converted, nodes.FP_TimeBase) else util.get_data(value)
+    if isinstance(value, nodes.ResourceNode) and value.date_time is not None:
+        return value.date_time
     return util.get_data(value)
 
 

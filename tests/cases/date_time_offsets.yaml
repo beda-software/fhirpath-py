@@ -28,6 +28,30 @@ tests:
       expression: "Observation.where(status = today()).exists()"
       result: [false]
 
+  - 'group: Resource dates that are no real instant compare as text':
+    - desc: '** A year-1 date equals the same year-1 date'
+      inputfile: patient-edge-dates-example.json
+      model: r4
+      expression: "Patient.birthDate = Patient.extension.first().value"
+      result: [true]
+    - desc: '** distinct and union keep invalid and year-1 dates'
+      inputfile: patient-edge-dates-example.json
+      model: r4
+      expression:
+        - "Patient.extension.value.distinct().count()"
+        - "(Patient.extension.value | Patient.extension.value).count()"
+      result: [5]
+    - desc: '** in finds an invalid date by its text'
+      inputfile: patient-edge-dates-example.json
+      model: r4
+      expression: "Patient.extension.where(url = 'invalid-day').value in Patient.extension.value"
+      result: [true]
+    - desc: '** exclude drops the year-1 date'
+      inputfile: patient-edge-dates-example.json
+      model: r4
+      expression: "Patient.extension.value.exclude(Patient.birthDate).count()"
+      result: [4]
+
   - 'group: Resource date/time values at different offsets':
     - desc: '** in compares instants'
       model: r4

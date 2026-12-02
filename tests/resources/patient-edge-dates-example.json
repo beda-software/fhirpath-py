@@ -1,0 +1,26 @@
+{
+  "resourceType": "Patient",
+  "birthDate": "0001-01-01",
+  "extension": [
+    {
+      "url": "min-value",
+      "valueDate": "0001-01-01"
+    },
+    {
+      "url": "invalid-day",
+      "valueDate": "2026-02-30"
+    },
+    {
+      "url": "invalid-month",
+      "valueDate": "2026-13-01"
+    },
+    {
+      "url": "invalid-minute",
+      "valueDateTime": "2026-12-01T10:61:00Z"
+    },
+    {
+      "url": "year-zero",
+      "valueDate": "0000-01-01"
+    }
+  ]
+}

@@ -38,6 +38,8 @@ def get_text(value):
 
 def parse_value(value):
     def parse_complex_value(v):
+        if "comparator" in v:
+            raise ValueError("Cannot convert a FHIR.Quantity that has a comparator")
         num_value, unit = v.get("value"), v.get("code")
         return FP_Quantity(num_value, f"'{unit}'") if num_value and unit else None
 
@@ -110,7 +112,7 @@ def uniq(arr):
 def is_date_time(value):
     """Tell whether the value is a date/time or a resource date, dateTime, instant or time node."""
     if isinstance(value, ResourceNode):
-        return isinstance(value.convert_data(), FP_TimeBase)
+        return value.date_time is not None
     return isinstance(value, FP_TimeBase)
 
 
