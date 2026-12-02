@@ -1,3 +1,43 @@
+## 3.0.0
+
+**Breaking changes**
+
+- `evaluate` and `compile` return date/time and Quantity values as `str`; `returnRawData` keeps the objects
+- Date-only values are `Date`, not `DateTime`
+- String functions raise on date/time values
+
+- Keep date/time values typed so comparisons respect timezone offsets #102 @ruscoder
+- Add a Date type for date-only values #103 @ruscoder
+- Return Quantity values as text from evaluate #105 @ruscoder
+- Fix date/time comparison and error cases #107 @ruscoder
+- Fix regressions against 2.2.4 in date comparison, comparator Quantities and speed #110 @ruscoder
+- Fix DateTime + time quantity at every precision and timezone offset #94 @ruscoder
+- Fix Time + time quantity at every precision and without an offset #96 @ruscoder
+- Fix subtracting months from a year-only date #99 @ruscoder
+- Allow python-dateutil 3 and 4 #92 @itzzdev09
+
+## 2.2.5
+
+- Fix sum(), min(), max() and avg() for values coming from a resource #84 @DG47
+- Raise on converting a FHIR Quantity that has a comparator #85 @cpruijsen
+
+## 2.2.4
+
+- Fix join() to return empty collection for empty input #77 @alexlipovka
+
+## 2.2.3
+
+- Fix evaluate() converting floats to Decimal in the input resource #75 @ruscoder
+
+## 2.2.2
+
+- Fix is_true regression for ResourceNode-wrapped booleans #72 @ruscoder
+
+## 2.2.1
+
+- Add support for coalesce function #70 @ruscoder
+- Fix to_date and to_datetime conversion error @ir4y
+
 ## 2.2.0
 
 - Add helpers for compile_as_first and compile_as_array #63 @projkov @ruscoder
