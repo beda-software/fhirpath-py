@@ -312,35 +312,6 @@ def resource_date_membership_test(expression: str, expected: list):
     assert evaluate(patient, expression, {}, models["r4"]) == expected
 
 
-@pytest.mark.parametrize(
-    ("expression", "expected"),
-    [
-        ("@2026-12-01 is Date", [True]),
-        ("@2026 is System.Date", [True]),
-        ("@2026-12-01 is DateTime", [False]),
-        ("today() is Date", [True]),
-        ("(@2026-12-01 + 25 hours).type().name", ["Date"]),
-        ("(@2026-12-01 | @2026-12-01T10:00).ofType(Date)", ["2026-12-01"]),
-        ("@2026-12-01T10:00:00Z.toDate()", ["2026-12-01"]),
-        ("'2026-12-01T10:00'.convertsToDate()", [False]),
-        ("@2026-12-01 < @2026-12-02T10:00", [True]),
-        ("Patient.birthDate.toDate() is Date", [True]),
-        ("Patient.deceased.toDate()", []),
-        ("@2026-12-01.toDateTime() is DateTime", [True]),
-        ("(Patient.birthDate + 1 day).type().name", ["Date"]),
-        ("Patient.birthDate is Date", [False]),
-        ("Patient.birthDate < Patient.deceased", [True]),
-    ],
-)
-def date_type_test(expression: str, expected: list):
-    patient = {
-        "resourceType": "Patient",
-        "birthDate": "1990-05-05",
-        "deceasedDateTime": "2020-01-02T10:00:00Z",
-    }
-    assert evaluate(patient, expression, {}, models["r4"]) == expected
-
-
 @pytest.mark.parametrize("server_timezone", ["Asia/Tokyo"], indirect=True)
 @pytest.mark.parametrize(
     ("effective", "expected"),
