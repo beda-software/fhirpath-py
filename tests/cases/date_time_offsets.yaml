@@ -1,0 +1,70 @@
+tests:
+  - 'group: Equality of computed date/time values':
+    - desc: '** A collection is not equal to a single date'
+      expression: "(today() | today() + 1 day) = today()"
+      result: [false]
+    - desc: '** A collection is unequal to a single computed date'
+      expression: "(@2026-12-01 + 0 days | @2026-12-02) != (@2026-12-01 + 0 days)"
+      result: [true]
+    - desc: '** A collection is not equivalent to a single computed date'
+      expression: "(@2026-12-01 + 0 days | @2026-12-02) ~ (@2026-12-01 + 0 days)"
+      result: [false]
+    - desc: '** Collections of different sizes are not equal'
+      expression: "(1 | 2) = (today() | today())"
+      result: [false]
+    - desc: '** A string is not equal to today'
+      expression: "'abc' = today()"
+      result: [false]
+    - desc: '** A boolean is not equal to now'
+      expression: "true = now()"
+      result: [false]
+    - desc: '** A string is not equal to a computed time'
+      expression: "'x' = (@T10:00 + 0 hours)"
+      result: [false]
+    - desc: '** A string is not equivalent to today'
+      expression: "'abc' ~ today()"
+      result: [false]
+    - desc: '** A resource code is not equal to today'
+      expression: "Observation.where(status = today()).exists()"
+      result: [false]
+
+  - 'group: Resource date/time values at different offsets':
+    - desc: '** in compares instants'
+      model: r4
+      expression: "Observation.issued in Observation.effective"
+      result: [true]
+    - desc: '** intersect compares instants'
+      model: r4
+      expression: "Observation.issued.intersect(Observation.effective).count()"
+      result: [1]
+    - desc: '** exclude compares instants'
+      model: r4
+      expression: "Observation.issued.exclude(Observation.effective).count()"
+      result: [0]
+    - desc: '** Union keeps one value per instant'
+      model: r4
+      expression: "(Observation.issued | (Observation.effective + 0 hours)).count()"
+      result: [1]
+    - desc: '** Union keeps one value per time'
+      model: r4
+      expression: "(Observation.component.value.ofType(time) | @T10:00:00).count()"
+      result: [1]
+    - desc: '** distinct keeps one value per instant'
+      model: r4
+      expression: "Observation.component.value.distinct().count()"
+      result: [3]
+    - desc: '** subsetOf compares resource values as written, as fhirpath.js does'
+      model: r4
+      expression: "Observation.issued.subsetOf(Observation.effective)"
+      result: [false]
+
+subject:
+  resourceType: Observation
+  status: final
+  issued: "2026-12-01T12:00:00.000+02:00"
+  effectiveDateTime: "2026-12-01T10:00:00.000Z"
+  component:
+    - valueDateTime: "2026-12-01T10:00:00.000Z"
+    - valueDateTime: "2026-12-01T12:00:00.000+02:00"
+    - valueDateTime: "2026"
+    - valueTime: "10:00:00"

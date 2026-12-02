@@ -1,3 +1,4 @@
+import contextlib
 import copy
 import json
 import math
@@ -309,11 +310,14 @@ class FP_TimeBase(FP_Type):
 
     def __eq__(self, other):
         if isinstance(other, ResourceNode):
-            other = other.find_date_time()
+            other = other.convert_data()
         return isinstance(other, FP_TimeBase) and self.equals(other) is True
 
     def __hash__(self):
         return hash(self._getDateTimeInt())
+
+    def __repr__(self):
+        return self.asStr
 
     def __lt__(self, other):
         return self.compare(other) == -1
@@ -400,7 +404,12 @@ class FP_TimeBase(FP_Type):
 
             return None
 
-    def _normalize_datetime(self, dt_list):
+    def _normalize_datetime(self, dt_list, in_local_time: bool = False):
+        """Split a value into components, moving its offset to UTC, or to server local time if asked.
+
+        Server local time is how fhirpath.js reads values without an offset.
+        """
+
         def to_str(number):
             return "0" + str(number) if 0 < number < 10 else str(number)
 
@@ -418,6 +427,8 @@ class FP_TimeBase(FP_Type):
             tz_hours, tz_minutes = map(int, timezone_str[1:].split(":"))
             tz_delta = timedelta(hours=tz_hours, minutes=tz_minutes)
             dt = dt - tz_delta if timezone_str.startswith("+") else dt + tz_delta
+        if in_local_time and timezone_str:
+            dt = dt.replace(tzinfo=timezone.utc).astimezone().replace(tzinfo=None)
 
         return [
             to_str(dt.year) if year is not None else None,
@@ -430,13 +441,15 @@ class FP_TimeBase(FP_Type):
 
     def compare(self, otherDateTime):
         if type(otherDateTime) is not type(self):
-            raise TypeError
+            type_name = type(self).__name__.removeprefix("FP_")
+            raise TypeError(f"Invalid comparison of a {type_name} with something else")
 
         thisDateTimeList = self._getMatchAsList()
         otherDateTimeList = otherDateTime._getMatchAsList()
 
-        normalized_thisdt_list = self._normalize_datetime(thisDateTimeList)
-        normalized_otherdt_list = self._normalize_datetime(otherDateTimeList)
+        mixes_offsets = self._has_offset() != otherDateTime._has_offset()
+        normalized_thisdt_list = self._normalize_datetime(thisDateTimeList, mixes_offsets)
+        normalized_otherdt_list = self._normalize_datetime(otherDateTimeList, mixes_offsets)
         indices_to_remove = [
             i
             for i in range(len(normalized_thisdt_list))
@@ -469,6 +482,10 @@ class FP_TimeBase(FP_Type):
             return 0
         return 1
 
+    def _has_offset(self) -> bool:
+        dt_list = self._getMatchAsList()
+        return len(dt_list) > 7 and dt_list[7] is not None
+
     def plus(self, time_quantity):
         time_unit = FP_Quantity._arithmetic_duration_units.get(time_quantity.unit)
         if time_unit is None:
@@ -488,8 +505,10 @@ class FP_TimeBase(FP_Type):
                 date_obj = date_obj.replace(tzinfo=datetime.strptime(offset, "%z").tzinfo)
                 if time_unit in ["year", "month", "week", "day"]:
                     # Calendar units count in server local time, as in fhirpath.js, so a
-                    # day keeps the local wall-clock time across a DST change.
-                    date_obj = date_obj.astimezone().replace(tzinfo=None)
+                    # day keeps the local wall-clock time across a DST change. Out of the
+                    # local datetime range, they count in the input's own offset.
+                    with contextlib.suppress(OverflowError, ValueError):
+                        date_obj = date_obj.astimezone().replace(tzinfo=None)
             if time_unit == "year":
                 result = date_obj + relativedelta(years=value)
             elif time_unit == "month" and precision == 1:
@@ -748,25 +767,34 @@ class FP_DateTime(FP_TimeBase):
     @staticmethod
     def build_in_local_timezone(value: datetime, precision: int) -> "FP_DateTime":
         """Build a DateTime at the server's local offset, written as Z on a UTC server."""
-        local_value = value.astimezone()
+        local_value = FP_DateTime._convert_to_local_offset(value)
         offset = local_value.isoformat()[-6:]
         local_text = FP_DateTime._extractDateByPrecision(local_value, precision)
         return FP_DateTime(local_text + ("Z" if offset == "+00:00" else offset))
 
     @staticmethod
+    def _convert_to_local_offset(value: datetime) -> datetime:
+        """Convert to the local offset cut to whole minutes, as fhirpath.js does, or to UTC out of range.
+
+        Historical local offsets can have seconds, which the FHIRPath offset can't hold.
+        """
+        try:
+            local_offset = value.astimezone().utcoffset()
+            offset_minutes = int(local_offset.total_seconds() / 60)
+            return value.astimezone(timezone(timedelta(minutes=offset_minutes)))
+        except (OverflowError, ValueError):
+            return value.astimezone(timezone.utc)
+
+    @staticmethod
     def _extractDateByPrecision(date_obj: datetime, precision):
         shown_precision = 7 if precision == 6 and date_obj.microsecond else precision
-        format = {
-            1: "%Y",
-            2: "%Y-%m",
-            3: "%Y-%m-%d",
-            4: "%Y-%m-%dT%H",
-            5: "%Y-%m-%dT%H:%M",
-            6: "%Y-%m-%dT%H:%M:%S",
-            7: "%Y-%m-%dT%H:%M:%S.%f",
-        }
-        formatted_date = date_obj.strftime(format[shown_precision])
-        return formatted_date[:-3] if shown_precision == 7 else formatted_date
+        # isoformat, unlike strftime("%Y") on glibc, pads years below 1000 to four digits.
+        time_specs = {4: "hours", 5: "minutes", 6: "seconds", 7: "milliseconds"}
+        date_lengths = {1: len("YYYY"), 2: len("YYYY-MM"), 3: len("YYYY-MM-DD")}
+        naive_date_obj = date_obj.replace(tzinfo=None)
+        if shown_precision in time_specs:
+            return naive_date_obj.isoformat(timespec=time_specs[shown_precision])
+        return naive_date_obj.date().isoformat()[: date_lengths[shown_precision]]
 
     def _convertDatetime(self, date_list):
         year = date_list[0]
@@ -808,13 +836,20 @@ class ResourceNode:
         self.index: int | None = index
 
     def __eq__(self, value):
-        if isinstance(value, ResourceNode):
-            return self.data == value.data
         if isinstance(value, FP_TimeBase):
             return value == self
+        if isinstance(value, ResourceNode):
+            date_time = self.convert_data()
+            if isinstance(date_time, FP_TimeBase) and isinstance(value.convert_data(), FP_TimeBase):
+                return date_time == value
+            return self.data == value.data
         return self.data == value
 
     def __hash__(self):
+        date_time = self.convert_data()
+        if isinstance(date_time, FP_TimeBase):
+            return hash(date_time)
+
         data_hash = hash(json.dumps(self.data, sort_keys=True, default=str))
         path_hash = hash(self.path)
         return hash((data_hash, path_hash))
@@ -839,11 +874,6 @@ class ResourceNode:
     def toJSON(self):
         return json.dumps(self.data)
 
-    def find_date_time(self):
-        """Return a date, dateTime, instant or time node's value as a typed value, else None."""
-        date_time_class = TypeInfo.type_to_class_with_check_string.get(self.path)
-        return date_time_class(self.data) if date_time_class else None
-
     @staticmethod
     def create_node(data, path=None, _data=None, propName=None, index=None):
         if isinstance(data, ResourceNode):
@@ -855,7 +885,12 @@ class ResourceNode:
         cls = TypeInfo.type_to_class_with_check_string.get(self.path)
         if cls:
             data = FP_TimeBase.check_string(cls, data) or data
-        if isinstance(data, abc.Mapping) and data["system"] == "http://unitsofmeasure.org":
+        elif (
+            isinstance(data, abc.Mapping)
+            and data.get("system") == "http://unitsofmeasure.org"
+            and isinstance(data.get("value"), int | float | Decimal)
+            and isinstance(data.get("code"), str)
+        ):
             if "comparator" in data:
                 raise ValueError("Cannot convert a FHIR.Quantity that has a comparator")
             data = FP_Quantity(

@@ -26,6 +26,11 @@ def get_data(value):
     return value
 
 
+def format_error_value(value):
+    """Write a value as JSON for an error message, a date/time value as its FHIRPath text."""
+    return json.dumps(get_text(value), default=str)
+
+
 def get_text(value):
     """Return a date/time value as its FHIRPath text, other values unchanged."""
     return value.asStr if isinstance(value, FP_TimeBase) else value
@@ -97,9 +102,16 @@ def uniq(arr):
         try:
             key = json.dumps(x, sort_keys=True)
         except TypeError:
-            key = x if isinstance(x, FP_TimeBase) else str(x)
+            key = x if is_date_time(x) else str(x)
         ordered_dict.setdefault(key, x)
     return list(ordered_dict.values())
+
+
+def is_date_time(value):
+    """Tell whether the value is a date/time or a resource date, dateTime, instant or time node."""
+    if isinstance(value, ResourceNode):
+        return isinstance(value.convert_data(), FP_TimeBase)
+    return isinstance(value, FP_TimeBase)
 
 
 def val_data_converted(val):
