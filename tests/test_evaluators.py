@@ -269,6 +269,24 @@ def datetime_output_text_test(server_timezone, expression: str, expected: list):
     assert json.dumps(evaluate({}, expression)) == json.dumps(expected)
 
 
+@pytest.mark.parametrize(
+    ("server_timezone", "expression", "expected"),
+    [
+        ("Asia/Tokyo", "@2026-12-03T01:58+09:00 > @2026-12-03", []),
+        ("Asia/Tokyo", "@2026-12-03T01:58+09:00 < @2026-12-03", []),
+        ("Asia/Tokyo", "@2026-12-02 < @2026-12-03T01:00+09:00", [True]),
+        ("Asia/Tokyo", "@2026-12-03T00:30 <= @2026-12-03T00Z", [True]),
+        ("America/New_York", "@2026-12-02T19 < @2026-12-03T00:00Z", []),
+        ("America/New_York", "@2026-12-02T19:00 > @2026-12-03T00:00:30Z", []),
+        ("America/New_York", "@2026-12-02T19:00:30 >= @2026-12-03T00:00Z", []),
+        ("UTC", "@2026-12-03T00:30 >= @2026-12-03T00Z", []),
+    ],
+    indirect=["server_timezone"],
+)
+def compare_mixed_offsets_test(server_timezone, expression: str, expected: list):
+    assert evaluate({}, expression) == expected
+
+
 def datetime_raw_output_test():
     [result] = evaluate({}, "@2026-12-01 + 1 day", options={"returnRawData": True})
     assert isinstance(result, FP_DateTime)
@@ -281,6 +299,7 @@ def datetime_raw_output_test():
         ("(@2026-12-01 + 1 day).length()", 'Expected string, but got: "2026-12-02"'),
         ("(@2026-12-01 + 1 day).encode('base64')", 'Expected string, but got: "2026-12-02"'),
         ("(@2026-12-01 + 1 day).decode('base64')", 'Expected string, but got: "2026-12-02"'),
+        ("('a' | 'b').encode('base64')", 'Expected string, but got: ["a", "b"]'),
         ("'abc'.substring(@2026-12-01 + 1 day)", 'Expected integer, but got: "2026-12-02"'),
         ("(@2026-12-01 + 1 day) + 'x'", "Cannot [2026-12-02] + ['x']"),
         ("(@T10:00 | @2026-01-01).max()", "Invalid comparison of a DateTime with something else"),

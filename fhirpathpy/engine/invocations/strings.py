@@ -11,7 +11,8 @@ def ensure_string_singleton(x):
             return d
         raise Exception("Expected string, but got: " + util.format_error_value(d))
 
-    raise Exception("Expected string, but got: " + str(x))
+    items = [util.get_data(item) for item in x]
+    raise Exception("Expected string, but got: " + util.format_error_value(items))
 
 
 def index_of(ctx, coll, substr):

@@ -311,7 +311,7 @@ class FP_TimeBase(FP_Type):
 
     def __eq__(self, other):
         if isinstance(other, ResourceNode):
-            other = other.find_date_time()
+            other = other.convert_data()
         return isinstance(other, FP_TimeBase) and self.equals(other) is True
 
     def __hash__(self):
@@ -405,7 +405,12 @@ class FP_TimeBase(FP_Type):
 
             return None
 
-    def _normalize_datetime(self, dt_list):
+    def _normalize_datetime(self, dt_list, in_local_time: bool = False):
+        """Split a value into components, moving its offset to UTC, or to server local time if asked.
+
+        Server local time is how fhirpath.js reads values without an offset.
+        """
+
         def to_str(number):
             return "0" + str(number) if 0 < number < 10 else str(number)
 
@@ -423,6 +428,8 @@ class FP_TimeBase(FP_Type):
             tz_hours, tz_minutes = map(int, timezone_str[1:].split(":"))
             tz_delta = timedelta(hours=tz_hours, minutes=tz_minutes)
             dt = dt - tz_delta if timezone_str.startswith("+") else dt + tz_delta
+        if in_local_time and timezone_str:
+            dt = dt.replace(tzinfo=timezone.utc).astimezone().replace(tzinfo=None)
 
         return [
             to_str(dt.year) if year is not None else None,
@@ -441,8 +448,9 @@ class FP_TimeBase(FP_Type):
         thisDateTimeList = self._getMatchAsList()
         otherDateTimeList = otherDateTime._getMatchAsList()
 
-        normalized_thisdt_list = self._normalize_datetime(thisDateTimeList)
-        normalized_otherdt_list = self._normalize_datetime(otherDateTimeList)
+        mixes_offsets = self._has_offset() != otherDateTime._has_offset()
+        normalized_thisdt_list = self._normalize_datetime(thisDateTimeList, mixes_offsets)
+        normalized_otherdt_list = self._normalize_datetime(otherDateTimeList, mixes_offsets)
         indices_to_remove = [
             i
             for i in range(len(normalized_thisdt_list))
@@ -480,6 +488,10 @@ class FP_TimeBase(FP_Type):
         return isinstance(other, FP_TimeBase) and isinstance(other, FP_Time) == isinstance(
             self, FP_Time
         )
+
+    def _has_offset(self) -> bool:
+        dt_list = self._getMatchAsList()
+        return len(dt_list) > 7 and dt_list[7] is not None
 
     def plus(self, time_quantity):
         time_unit = FP_Quantity._arithmetic_duration_units.get(time_quantity.unit)
@@ -844,15 +856,15 @@ class ResourceNode:
         if isinstance(value, FP_TimeBase):
             return value == self
         if isinstance(value, ResourceNode):
-            date_time = self.find_date_time()
-            if date_time is not None and value.find_date_time() is not None:
+            date_time = self.convert_data()
+            if isinstance(date_time, FP_TimeBase) and isinstance(value.convert_data(), FP_TimeBase):
                 return date_time == value
             return self.data == value.data
         return self.data == value
 
     def __hash__(self):
-        date_time = self.find_date_time()
-        if date_time is not None:
+        date_time = self.convert_data()
+        if isinstance(date_time, FP_TimeBase):
             return hash(date_time)
 
         data_hash = hash(json.dumps(self.data, sort_keys=True, default=str))
@@ -879,11 +891,6 @@ class ResourceNode:
     def toJSON(self):
         return json.dumps(self.data)
 
-    def find_date_time(self):
-        """Return a date, dateTime, instant or time node's value as a typed value, else None."""
-        date_time_class = TypeInfo.type_to_class_with_check_string.get(self.path)
-        return date_time_class(self.data) if date_time_class else None
-
     @staticmethod
     def create_node(data, path=None, _data=None, propName=None, index=None):
         if isinstance(data, ResourceNode):
@@ -895,7 +902,12 @@ class ResourceNode:
         cls = TypeInfo.type_to_class_with_check_string.get(self.path)
         if cls:
             data = FP_TimeBase.check_string(cls, data) or data
-        if isinstance(data, abc.Mapping) and data["system"] == "http://unitsofmeasure.org":
+        elif (
+            isinstance(data, abc.Mapping)
+            and data.get("system") == "http://unitsofmeasure.org"
+            and isinstance(data.get("value"), int | float | Decimal)
+            and isinstance(data.get("code"), str)
+        ):
             if "comparator" in data:
                 raise ValueError("Cannot convert a FHIR.Quantity that has a comparator")
             data = FP_Quantity(
