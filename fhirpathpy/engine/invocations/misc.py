@@ -71,12 +71,12 @@ def to_quantity(ctx, coll, to_unit=None):
         v = util.val_data_converted(coll[0])
         quantity_regex_res = None
 
-        if isinstance(v, int | Decimal):
+        if isinstance(v, bool):
+            result = nodes.FP_Quantity(1 if v else 0, "'1'")
+        elif isinstance(v, int | Decimal):
             result = nodes.FP_Quantity(v, "'1'")
         elif isinstance(v, nodes.FP_Quantity):
             result = v
-        elif isinstance(v, bool):
-            result = nodes.FP_Quantity(1 if v else 0, "'1'")
         elif isinstance(v, str):
             quantity_regex_res = quantity_regex.match(v)
             if quantity_regex_res:

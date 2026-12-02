@@ -323,6 +323,33 @@ tests:
     result:
       - true
   - desc: '** string to Quantity'
+    expression: '''1 \''wk\''''.toQuantity(''days'')'
+    result: ['7 days']
+  - desc: '** string to Quantity'
+    expression: "'5   \\'mg\\''.toQuantity()"
+    result: ["5 'mg'"]
+  - desc: '** string to Quantity'
+    expression: "'-5 \\'mg\\''.toQuantity()"
+    result: ["-5 'mg'"]
+  - desc: '** string to Quantity'
+    expression: "'3years'.toQuantity()"
+    result: ['3 years']
+  - desc: '** boolean to Quantity'
+    expression: "true.toQuantity()"
+    result: ["1 '1'"]
+  - desc: '** boolean to Quantity'
+    expression: "false.toQuantity()"
+    result: ["0 '1'"]
+  - desc: '** number to Quantity'
+    expression: "(-5).toQuantity()"
+    result: ["-5 '1'"]
+  - desc: '** UCUM unit conversion'
+    expression: "1 'g'.toQuantity('mg')"
+    result: ["1000 'mg'"]
+  - desc: '** calendar duration conversion'
+    expression: "1 'a'.toQuantity('mo')"
+    result: ["12 'mo'"]
+  - desc: '** string to Quantity'
     inputfile: patient-example.json
     expression: "'1 \\'wk\\''.toQuantity('d') = 7 days"
     result:
@@ -348,6 +375,16 @@ tests:
     model: 'r4'
     result:
       - true
+  - desc: '** Duration to Quantity'
+    inputfile: medicationrequest-example.json
+    expression: MedicationRequest.dispenseRequest.expectedSupplyDuration.toQuantity()
+    model: 'r4'
+    result: ["3 'd'"]
+  - desc: '** FHIR Quantity to Quantity'
+    inputfile: observation-example.json
+    expression: Observation.value.toQuantity()
+    model: 'r4'
+    result: ["185 '[lb_av]'"]
   - desc: '** UCUM units'
     inputfile: patient-example.json
     expression: "'1 \\'cm\\''.toQuantity('mm').value = 10"

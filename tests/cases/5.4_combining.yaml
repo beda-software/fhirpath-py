@@ -59,6 +59,10 @@ tests:
     expression: Functions.attrdouble.combine(Functions.coll1.coll2.attr)
     result: [1, 2, 1, 2, 3, 4, 5]
 
+  - desc: '** Combine quantities with other values'
+    expression: (5 'mg').combine(1 day).combine('text').combine(3)
+    result: ["5 'mg'", '1 day', 'text', 3]
+
 subject:
   resourceType: Functions
   attrempty: []

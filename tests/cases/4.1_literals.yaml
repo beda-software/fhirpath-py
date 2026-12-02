@@ -11,6 +11,14 @@ tests:
     result: ["2 'mo'"]
   - expression: "2 years"
     result: ["2 years"]
+  - expression: "1 day"
+    result: ["1 day"]
+  - expression: "1 'd'"
+    result: ["1 'd'"]
+  - expression: "5 'mg'"
+    result: ["5 'mg'"]
+  - expression: "2.50 'kg'"
+    result: ["2.50 'kg'"]
   - expression: "(2 years).value" # test of internal structure, not FHIRPath
     result: [2]
   - expression: "@2019"

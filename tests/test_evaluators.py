@@ -10,7 +10,7 @@ from unittest import mock
 import pytest
 
 from fhirpathpy import evaluate
-from fhirpathpy.engine.nodes import FP_DateTime
+from fhirpathpy.engine.nodes import FP_DateTime, FP_Quantity
 from fhirpathpy.models import models
 
 
@@ -290,6 +290,22 @@ def compare_mixed_offsets_test(server_timezone, expression: str, expected: list)
 def datetime_raw_output_test():
     [result] = evaluate({}, "@2026-12-01 + 1 day", options={"returnRawData": True})
     assert isinstance(result, FP_DateTime)
+
+
+def convert_quantity_output_to_text_test():
+    traced = []
+
+    [text] = evaluate(
+        {}, "(5 'mg').trace('dose')", options={"traceFn": lambda _, x: traced.extend(x)}
+    )
+    assert type(text) is str
+    assert isinstance(traced[0], FP_Quantity)
+
+    [raw] = evaluate({}, "5 'mg'", options={"returnRawData": True})
+    assert isinstance(raw, FP_Quantity)
+
+    dose = {"amount": FP_Quantity(5, "'mg'")}
+    assert evaluate({}, "%dose", {"dose": dose}) == [{"amount": "5 'mg'"}]
 
 
 @pytest.mark.parametrize(
