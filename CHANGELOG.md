@@ -11,6 +11,7 @@
 - Add a Date type for date-only values #103 @ruscoder
 - Return Quantity values as text from evaluate #105 @ruscoder
 - Fix date/time comparison and error cases #107 @ruscoder
+- Fix regressions against 2.2.4 in date comparison, comparator Quantities and speed #110 @ruscoder
 - Fix DateTime + time quantity at every precision and timezone offset #94 @ruscoder
 - Fix Time + time quantity at every precision and without an offset #96 @ruscoder
 - Fix subtracting months from a year-only date #99 @ruscoder
