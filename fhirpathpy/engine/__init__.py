@@ -11,8 +11,8 @@ from fhirpathpy.engine.nodes import TypeInfo
 
 def check_integer_param(val):
     data = util.get_data(val)
-    if int(data) != data:
-        raise Exception("Expected integer, got: " + json.dumps(data))
+    if not isinstance(data, numbers.Number) or int(data) != data:
+        raise Exception("Expected integer, but got: " + util.format_error_value(data))
     return data
 
 
@@ -33,7 +33,7 @@ def check_boolean_param(val):
 def check_string_param(val):
     data = util.get_data(val)
     if not isinstance(data, str):
-        raise Exception("Expected string, got: " + json.dumps(util.get_text(data)))
+        raise Exception("Expected string, but got: " + util.format_error_value(data))
     return data
 
 

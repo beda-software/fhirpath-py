@@ -1,4 +1,5 @@
 import json
+import re
 import time
 from collections.abc import Mapping
 from dataclasses import dataclass, fields
@@ -258,6 +259,9 @@ def datetime_json_serialization_test(expression: str, expected_json: str):
         ("Europe/Berlin", "@2026-03-28T12:00:00+01:00 + 24 hours", ["2026-03-29T13:00:00+02:00"]),
         ("Europe/Berlin", "@2026-03-28T12:00:00+01:00 + 1 month", ["2026-04-28T12:00:00+02:00"]),
         ("Europe/Berlin", "@2026-10-24T12:00:00+02:00 + 1 day", ["2026-10-25T12:00:00+01:00"]),
+        ("Asia/Tokyo", "@1850-01-01T00:00:00Z + 1 hour", ["1850-01-01T10:18:00+09:18"]),
+        ("America/New_York", "@0001-01-01T00:00:00Z + 1 hour", ["0001-01-01T01:00:00Z"]),
+        ("America/New_York", "@0001-01-01T00:00:00Z + 1 day", ["0001-01-01T19:04:00-04:56"]),
     ],
     indirect=["server_timezone"],
 )
@@ -271,15 +275,19 @@ def datetime_raw_output_test():
 
 
 @pytest.mark.parametrize(
-    "expression",
+    ("expression", "message"),
     [
-        "(@2026-12-01 + 1 day) & 'x'",
-        "today().length()",
-        "(@2026-12-01 + 1 day).encode('base64')",
+        ("(@2026-12-01 + 1 day) & 'x'", 'Expected string, but got: "2026-12-02"'),
+        ("(@2026-12-01 + 1 day).length()", 'Expected string, but got: "2026-12-02"'),
+        ("(@2026-12-01 + 1 day).encode('base64')", 'Expected string, but got: "2026-12-02"'),
+        ("(@2026-12-01 + 1 day).decode('base64')", 'Expected string, but got: "2026-12-02"'),
+        ("'abc'.substring(@2026-12-01 + 1 day)", 'Expected integer, but got: "2026-12-02"'),
+        ("(@2026-12-01 + 1 day) + 'x'", "Cannot [2026-12-02] + ['x']"),
+        ("(@T10:00 | @2026-01-01).max()", "Invalid comparison of a DateTime with something else"),
     ],
 )
-def string_function_on_date_test(expression: str):
-    with pytest.raises(Exception, match='Expected string, (but )?got:? "?2026-12-0'):
+def raise_readable_date_time_error_test(expression: str, message: str):
+    with pytest.raises(Exception, match=re.escape(message)):
         evaluate({}, expression)
 
 

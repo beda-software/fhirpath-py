@@ -14,14 +14,15 @@ def equality(ctx, x, y):
     if util.is_empty(x) or util.is_empty(y):
         return False
 
-    if type(x[0]) in DATETIME_NODES_LIST or type(y[0]) in DATETIME_NODES_LIST:
+    if (
+        type(x[0]) in DATETIME_NODES_LIST
+        or type(y[0]) in DATETIME_NODES_LIST
+        or are_date_time_values(x[0], y[0])
+    ):
         return datetime_equality(ctx, x, y)
 
     if len(x) != len(y):
         return False
-
-    if are_date_time_values(x[0], y[0]):
-        return datetime_equality(ctx, x, y)
 
     a = util.parse_value(x[0])
     b = util.parse_value(y[0])
@@ -114,17 +115,24 @@ def equivalence(ctx, x, y):
 
 
 def datetime_equality(ctx, x, y):
-    datetime_x = x[0]
-    datetime_y = y[0]
-    if datetime_x is None or datetime_y is None:
+    x = remove_duplicate_extension(x)
+    y = remove_duplicate_extension(y)
+    if len(x) != len(y):
+        return False
+    if x[0] is None or y[0] is None:
         return None
-    if type(datetime_x) not in DATETIME_NODES_LIST:
-        v_x = util.get_data(datetime_x)
-        datetime_x = nodes.FP_DateTime(v_x) or nodes.FP_Time(v_x)
-    if type(datetime_y) not in DATETIME_NODES_LIST:
-        v_y = util.get_data(datetime_y)
-        datetime_y = nodes.FP_DateTime(v_y) or nodes.FP_Time(v_y)
+    datetime_x = convert_to_date_time(x[0])
+    datetime_y = convert_to_date_time(y[0])
+    if datetime_x is None or datetime_y is None:
+        return False
     return datetime_x.equals(datetime_y)
+
+
+def convert_to_date_time(value):
+    data = get_comparable_data(value)
+    if isinstance(data, nodes.FP_TimeBase):
+        return data
+    return nodes.FP_DateTime(data) or nodes.FP_Time(data)
 
 
 def equal(ctx, a, b):
