@@ -5,7 +5,6 @@
 - `evaluate` and `compile` return date/time and Quantity values as `str`; `returnRawData` keeps the objects
 - Date-only values are `Date`, not `DateTime`
 - String functions raise on date/time values
-- A resource Quantity with a `comparator` raises in `=`, `|`, `in` and `distinct()`
 
 - Keep date/time values typed so comparisons respect timezone offsets #102 @ruscoder
 - Add a Date type for date-only values #103 @ruscoder
