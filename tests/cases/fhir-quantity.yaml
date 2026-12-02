@@ -71,6 +71,12 @@ tests:
         model: 'r4'
         expression: QuestionnaireResponse.item[3].answer.value.toQuantity()
         error: true
+      - desc: A Quantity with a comparator is compared as a Quantity
+        inputfile: quantity-example.json
+        model: 'r4'
+        expression: QuestionnaireResponse.item[3].answer.value = 1 'min'
+        result:
+          - true
       - desc: Can access the comparator field when there isn't a need to convert
         inputfile: quantity-example.json
         model: 'r4'
@@ -92,15 +98,6 @@ tests:
       - desc: Without a model a Quantity with a comparator is a plain object
         inputfile: quantity-example.json
         expression: QuestionnaireResponse.item[3].answer.valueQuantity = 1 'min'
-        result:
-          - false
-      - desc: Without a model a Quantity with a comparator does not convert to a Quantity
-        inputfile: quantity-example.json
-        expression: QuestionnaireResponse.item[3].answer.valueQuantity.toQuantity()
-        result: []
-      - desc: Without a model a Quantity with a comparator is not convertible to a Quantity
-        inputfile: quantity-example.json
-        expression: QuestionnaireResponse.item[3].answer.valueQuantity.convertsToQuantity()
         result:
           - false
       - desc: Without a model Quantities with a comparator are distinct objects

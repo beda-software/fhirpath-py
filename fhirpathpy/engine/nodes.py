@@ -931,9 +931,7 @@ class ResourceNode:
             and isinstance(data.get("code"), str)
         ):
             if "comparator" in data:
-                if self.path in TypeInfo.quantity_types:
-                    raise ValueError("Cannot convert a FHIR.Quantity that has a comparator")
-                return data
+                raise ValueError("Cannot convert a FHIR.Quantity that has a comparator")
             data = FP_Quantity(
                 data["value"],
                 FP_Quantity.timeUnitsToUCUM.get(data["code"], "'" + data["code"] + "'"),
@@ -945,16 +943,6 @@ class TypeInfo:
     model = None
     System = "System"
     FHIR = "FHIR"
-
-    quantity_types = {
-        "Quantity",
-        "Age",
-        "Count",
-        "Distance",
-        "Duration",
-        "MoneyQuantity",
-        "SimpleQuantity",
-    }
 
     type_to_class_with_check_string = {
         "date": FP_Date,

@@ -38,8 +38,6 @@ def get_text(value):
 
 def parse_value(value):
     def parse_complex_value(v):
-        if "comparator" in v:
-            raise ValueError("Cannot convert a FHIR.Quantity that has a comparator")
         num_value, unit = v.get("value"), v.get("code")
         return FP_Quantity(num_value, f"'{unit}'") if num_value and unit else None
 
