@@ -33,7 +33,7 @@ def check_boolean_param(val):
 def check_string_param(val):
     data = util.get_data(val)
     if not isinstance(data, str):
-        raise Exception("Expected string, got: " + json.dumps(data))
+        raise Exception("Expected string, got: " + json.dumps(util.get_text(data)))
     return data
 
 

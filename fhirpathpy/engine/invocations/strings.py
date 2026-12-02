@@ -2,6 +2,7 @@ import base64
 import re
 
 from fhirpathpy.engine import util
+from fhirpathpy.engine.nodes import FP_TimeBase
 
 
 def ensure_string_singleton(x):
@@ -85,6 +86,9 @@ def encode(ctx, coll, format):
     str_to_encode = coll[0] if isinstance(coll, list) else coll
     if not str_to_encode:
         return []
+
+    if isinstance(str_to_encode, FP_TimeBase):
+        raise Exception("Expected string, but got " + str_to_encode.asStr)
 
     if format in ["urlbase64", "base64url"]:
         encoded = base64.b64encode(str_to_encode.encode()).decode()

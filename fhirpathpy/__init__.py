@@ -6,7 +6,13 @@ from typing import Any, Protocol, TypeVar, cast
 from fhirpathpy.engine import do_eval
 from fhirpathpy.engine.invocations.constants import constants
 from fhirpathpy.engine.nodes import FP_Type, ResourceNode
-from fhirpathpy.engine.util import arraify, get_data, process_user_invocation_table, set_paths
+from fhirpathpy.engine.util import (
+    arraify,
+    get_data,
+    get_text,
+    process_user_invocation_table,
+    set_paths,
+)
 from fhirpathpy.parser import parse
 
 __title__ = "fhirpathpy"
@@ -50,8 +56,8 @@ def apply_parsed_path(resource, parsedPath, context=None, model=None, options=No
 
     node = do_eval(ctx, dataRoot, parsedPath["children"][0])
 
-    # Resolve any internal "ResourceNode" instances.  Continue to let FP_Type
-    # subclasses through.
+    # Resolve any internal "ResourceNode" instances and write date/time values as
+    # text.  Continue to let FP_Quantity through.
 
     if options and options.get("returnRawData", False):
         if isinstance(node, list):
@@ -86,7 +92,7 @@ def apply_parsed_path(resource, parsedPath, context=None, model=None, options=No
         if isinstance(data, dict) and not isinstance(data, FP_Type):
             return {key: visit(value) for key, value in data.items()}
 
-        return data
+        return get_text(data)
 
     return visit(node)
 

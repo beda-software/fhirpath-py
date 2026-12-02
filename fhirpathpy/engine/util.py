@@ -3,7 +3,7 @@ from collections import OrderedDict
 from decimal import Decimal
 from functools import reduce
 
-from fhirpathpy.engine.nodes import FP_Quantity, ResourceNode
+from fhirpathpy.engine.nodes import FP_Quantity, FP_TimeBase, ResourceNode
 
 
 class set_paths:
@@ -24,6 +24,11 @@ def get_data(value):
     if isinstance(value, float):
         return Decimal(str(value))
     return value
+
+
+def get_text(value):
+    """Return a date/time value as its FHIRPath text, other values unchanged."""
+    return value.asStr if isinstance(value, FP_TimeBase) else value
 
 
 def parse_value(value):
@@ -92,8 +97,8 @@ def uniq(arr):
         try:
             key = json.dumps(x, sort_keys=True)
         except TypeError:
-            key = str(x)
-        ordered_dict[key] = x
+            key = x if isinstance(x, FP_TimeBase) else str(x)
+        ordered_dict.setdefault(key, x)
     return list(ordered_dict.values())
 
 

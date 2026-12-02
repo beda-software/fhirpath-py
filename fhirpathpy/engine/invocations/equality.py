@@ -20,6 +20,9 @@ def equality(ctx, x, y):
     if len(x) != len(y):
         return False
 
+    if are_date_time_values(x[0], y[0]):
+        return datetime_equality(ctx, x, y)
+
     a = util.parse_value(x[0])
     b = util.parse_value(y[0])
 
@@ -31,6 +34,12 @@ def equality(ctx, x, y):
         return a.deep_equal(b)
 
     return a == b
+
+
+def are_date_time_values(x, y):
+    return isinstance(get_comparable_data(x), nodes.FP_TimeBase) and isinstance(
+        get_comparable_data(y), nodes.FP_TimeBase
+    )
 
 
 def normalize_string(s):
@@ -179,8 +188,8 @@ def typecheck(a, b):
     check_length(a)
     check_length(b)
 
-    a = util.get_data(a[0])
-    b = util.get_data(b[0])
+    a = get_comparable_data(a[0])
+    b = get_comparable_data(b[0])
 
     lClass = a.__class__
     rClass = b.__class__
@@ -216,6 +225,13 @@ def typecheck(a, b):
         return rtn
 
     return [a, b]
+
+
+def get_comparable_data(value):
+    """Return a resource date, dateTime, instant or time as a typed value, other values as data."""
+    if isinstance(value, nodes.ResourceNode):
+        return value.find_date_time() or util.get_data(value)
+    return util.get_data(value)
 
 
 def lt(ctx, a, b):
