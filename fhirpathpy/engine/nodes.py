@@ -404,7 +404,12 @@ class FP_TimeBase(FP_Type):
 
             return None
 
-    def _normalize_datetime(self, dt_list):
+    def _normalize_datetime(self, dt_list, in_local_time: bool = False):
+        """Split a value into components, moving its offset to UTC, or to server local time if asked.
+
+        Server local time is how fhirpath.js reads values without an offset.
+        """
+
         def to_str(number):
             return "0" + str(number) if 0 < number < 10 else str(number)
 
@@ -422,6 +427,8 @@ class FP_TimeBase(FP_Type):
             tz_hours, tz_minutes = map(int, timezone_str[1:].split(":"))
             tz_delta = timedelta(hours=tz_hours, minutes=tz_minutes)
             dt = dt - tz_delta if timezone_str.startswith("+") else dt + tz_delta
+        if in_local_time and timezone_str:
+            dt = dt.replace(tzinfo=timezone.utc).astimezone().replace(tzinfo=None)
 
         return [
             to_str(dt.year) if year is not None else None,
@@ -440,8 +447,9 @@ class FP_TimeBase(FP_Type):
         thisDateTimeList = self._getMatchAsList()
         otherDateTimeList = otherDateTime._getMatchAsList()
 
-        normalized_thisdt_list = self._normalize_datetime(thisDateTimeList)
-        normalized_otherdt_list = self._normalize_datetime(otherDateTimeList)
+        mixes_offsets = self._has_offset() != otherDateTime._has_offset()
+        normalized_thisdt_list = self._normalize_datetime(thisDateTimeList, mixes_offsets)
+        normalized_otherdt_list = self._normalize_datetime(otherDateTimeList, mixes_offsets)
         indices_to_remove = [
             i
             for i in range(len(normalized_thisdt_list))
@@ -473,6 +481,10 @@ class FP_TimeBase(FP_Type):
         elif thisDateTimeInt == otherDateTimeInt:
             return 0
         return 1
+
+    def _has_offset(self) -> bool:
+        dt_list = self._getMatchAsList()
+        return len(dt_list) > 7 and dt_list[7] is not None
 
     def plus(self, time_quantity):
         time_unit = FP_Quantity._arithmetic_duration_units.get(time_quantity.unit)
