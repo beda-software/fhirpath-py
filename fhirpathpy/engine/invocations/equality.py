@@ -7,7 +7,7 @@ from fhirpathpy.engine import nodes, util
 """
 This file holds code to hande the FHIRPath Math functions.
 """
-DATETIME_NODES_LIST = (nodes.FP_DateTime, nodes.FP_Time)
+DATETIME_NODES_LIST = (nodes.FP_DateTime, nodes.FP_Date, nodes.FP_Time)
 
 
 def equality(ctx, x, y):
@@ -195,15 +195,16 @@ def typecheck(a, b):
     rClass = b.__class__
 
     areNumbers = util.is_number(a) and util.is_number(b)
+    areDateTimes = isinstance(a, nodes.FP_DateTime) and isinstance(b, nodes.FP_DateTime)
 
-    if lClass != rClass and not areNumbers:
+    if lClass != rClass and not areNumbers and not areDateTimes:
         d = None
 
-        if lClass is str and (rClass in (nodes.FP_DateTime, nodes.FP_Time)):
+        if lClass is str and (rClass in DATETIME_NODES_LIST):
             d = nodes.FP_DateTime(a) or nodes.FP_Time(a)
             if d is not None:
                 rtn = [d, b]
-        elif rClass is str and (lClass in (nodes.FP_DateTime, nodes.FP_Time)):
+        elif rClass is str and (lClass in DATETIME_NODES_LIST):
             d = nodes.FP_DateTime(b) or nodes.FP_Time(b)
             if d is not None:
                 rtn = [a, d]

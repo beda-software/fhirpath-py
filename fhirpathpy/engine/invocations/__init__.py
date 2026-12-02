@@ -16,7 +16,7 @@ from fhirpathpy.engine.invocations import (
     subsetting,
     types,
 )
-from fhirpathpy.engine.nodes import FP_DateTime, FP_Quantity, FP_Time
+from fhirpathpy.engine.nodes import FP_Date, FP_DateTime, FP_Quantity, FP_Time
 
 invocation_registry = {
     "empty": {"fn": existence.empty_fn},
@@ -134,7 +134,7 @@ invocation_registry = {
     "convertsToInteger": {"fn": misc.create_converts_to_fn(misc.to_integer, "int")},
     "convertsToDecimal": {"fn": misc.create_converts_to_fn(misc.to_decimal, Decimal)},
     "convertsToString": {"fn": misc.create_converts_to_fn(misc.to_string, "str")},
-    "convertsToDate": {"fn": misc.create_converts_to_fn(misc.to_date, FP_DateTime)},
+    "convertsToDate": {"fn": misc.create_converts_to_fn(misc.to_date, FP_Date)},
     "convertsToDateTime": {"fn": misc.create_converts_to_fn(misc.to_date_time, FP_DateTime)},
     "convertsToTime": {"fn": misc.create_converts_to_fn(misc.to_time, FP_Time)},
     "convertsToQuantity": {"fn": misc.create_converts_to_fn(misc.to_quantity, FP_Quantity)},

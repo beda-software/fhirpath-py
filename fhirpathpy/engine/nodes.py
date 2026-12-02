@@ -12,6 +12,7 @@ from dateutil.relativedelta import relativedelta
 timeRE = (
     r"^T?([0-9]{2})(?::([0-9]{2}))?(?::([0-9]{2}))?(?:\.([0-9]+))?(Z|(\+|-)[0-9]{2}(:[0-9]{2})?)?$"
 )
+dateRE = r"^[0-9]{4}(?:-[0-9]{2}(?:-[0-9]{2})?)?$"
 dateTimeRE = r"^(?P<year>[0-9]{4})(?:-(?P<month>[0-9]{2})(?:-(?P<day>[0-9]{2}))?)?(?:T(?P<hour>[0-9]{2})(?::(?P<minute>[0-9]{2}))?(?::(?P<second>[0-9]{2}))?(?:\.(?P<millisecond>[0-9]+))?(?P<timezone>Z|(\+|-)[0-9]{2}:[0-9]{2})?)?$"
 
 
@@ -359,7 +360,7 @@ class FP_TimeBase(FP_Type):
             2012-01 = 2011 returns false
             2012-01 ~ 2012 returns false
         """
-        if type(otherDateTime) is not type(self):
+        if not self._is_same_kind(otherDateTime):
             return False
 
         thisdt_list = self._getMatchAsList()
@@ -429,7 +430,7 @@ class FP_TimeBase(FP_Type):
         ]
 
     def compare(self, otherDateTime):
-        if type(otherDateTime) is not type(self):
+        if not self._is_same_kind(otherDateTime):
             raise TypeError
 
         thisDateTimeList = self._getMatchAsList()
@@ -469,6 +470,12 @@ class FP_TimeBase(FP_Type):
             return 0
         return 1
 
+    def _is_same_kind(self, other):
+        """Date and DateTime values compare with each other, Time values only with Time."""
+        return isinstance(other, FP_TimeBase) and isinstance(other, FP_Time) == isinstance(
+            self, FP_Time
+        )
+
     def plus(self, time_quantity):
         time_unit = FP_Quantity._arithmetic_duration_units.get(time_quantity.unit)
         if time_unit is None:
@@ -506,7 +513,7 @@ class FP_TimeBase(FP_Type):
             else:
                 result = date_obj + self._get_truncated_delta(value, time_unit, precision)
             if offset is None:
-                return FP_DateTime(self._extractDateByPrecision(result, precision))
+                return type(self)(self._extractDateByPrecision(result, precision))
 
             return FP_DateTime.build_in_local_timezone(result, precision)
         if isinstance(self, FP_Time):
@@ -780,6 +787,16 @@ class FP_DateTime(FP_TimeBase):
         return datetime.strptime(date_string, "%Y-%m-%d %H:%M:%S.%f")
 
 
+class FP_Date(FP_DateTime):
+    """A date-only value (year, month or day precision), typed System.Date."""
+
+    def __new__(cls, dateStr):
+        if not isinstance(dateStr, str) or not re.match(dateRE, dateStr):
+            return None
+
+        return super().__new__(cls, dateStr)
+
+
 class ResourceNode:
     """
     *  Constructs a instance for the given node ("data") of a resource.  If the
@@ -871,7 +888,7 @@ class TypeInfo:
     FHIR = "FHIR"
 
     type_to_class_with_check_string = {
-        "date": FP_DateTime,
+        "date": FP_Date,
         "dateTime": FP_DateTime,
         "instant": FP_DateTime,
         "time": FP_Time,
@@ -912,6 +929,8 @@ class TypeInfo:
             name = "integer"
         elif isinstance(value, float) or isinstance(value, Decimal):
             name = "decimal"
+        elif isinstance(value, FP_Date):
+            name = "date"
         elif isinstance(value, FP_DateTime):
             name = "dateTime"
         elif isinstance(value, FP_Time):
