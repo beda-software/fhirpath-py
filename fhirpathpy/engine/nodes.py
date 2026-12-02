@@ -502,7 +502,7 @@ class FP_TimeBase(FP_Type):
                     # Calendar units count in server local time, as in fhirpath.js, so a
                     # day keeps the local wall-clock time across a DST change. Out of the
                     # local datetime range, they count in the input's own offset.
-                    with contextlib.suppress(OverflowError):
+                    with contextlib.suppress(OverflowError, ValueError):
                         date_obj = date_obj.astimezone().replace(tzinfo=None)
             if time_unit == "year":
                 result = date_obj + relativedelta(years=value)
@@ -777,7 +777,7 @@ class FP_DateTime(FP_TimeBase):
             local_offset = value.astimezone().utcoffset()
             offset_minutes = int(local_offset.total_seconds() / 60)
             return value.astimezone(timezone(timedelta(minutes=offset_minutes)))
-        except OverflowError:
+        except (OverflowError, ValueError):
             return value.astimezone(timezone.utc)
 
     @staticmethod
