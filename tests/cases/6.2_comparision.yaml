@@ -191,6 +191,20 @@ tests:
         result: [false]
       - expression: '@2020-08-04T12:34 < @2020'
         result: []
+      - desc: Date compared with a later DateTime
+        expression: '@2026-12-01 < @2026-12-02T10:00'
+        result: [true]
+      - desc: FHIR date compared with a later FHIR dateTime
+        inputfile: patient-deceased-example.json
+        model: r4
+        expression: Patient.birthDate < Patient.deceased
+        result: [true]
+      - desc: String compared with a later Date
+        expression: "'2026-12-01' < @2026-12-02"
+        result: [true]
+      - desc: Date compared with an earlier string
+        expression: "@2026-12-02 > '2026-12-01'"
+        result: [true]
     - 'group:  Time':
       - desc: Time comparison; GT (1)
         expression: '@T12:03 > @T12:01'
@@ -213,6 +227,12 @@ tests:
       - desc: Time comparison with based on lesser precision (4)
         expression: '@T12:02:34.324+05:00 > @T12+05:00'
         result: []
+      - desc: Time comparison with based on lesser precision (3)
+        expression: '@T13 > @T12:02:34.324'
+        result: [true]
+      - desc: Time comparison with based on lesser precision (4)
+        expression: '@T12:02:34.324 > @T12'
+        result: []
       - desc: Comparison with later time in resource (1)
         expression: '@T17:00-05:00 < timeWithT.toTime()'
         result: [true]
@@ -225,6 +245,22 @@ tests:
       - desc: Comparison with later time in resource (4)
         expression: '@T17:00-05:00 > timeWithOutT.toTime()'
         result: [false]
+    - 'group:  Instant':
+      - desc: Comparison using the greater than operator
+        inputfile: diagnosticreport-example.json
+        expression: 'now() > DiagnosticReport.issued'
+        model: r4
+        result: [true]
+      - desc: Comparison using the less than operator
+        inputfile: diagnosticreport-example.json
+        expression: 'DiagnosticReport.issued < DiagnosticReport.effectiveDateTime'
+        model: r4
+        result: [true]
+      - desc: Comparison using the equality operator
+        inputfile: diagnosticreport-example.json
+        expression: 'DiagnosticReport.issued = @2005-01-27T06:40:01Z'
+        model: r4
+        result: [true]
 
 subject:
   date: "2019-02-25"

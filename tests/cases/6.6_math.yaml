@@ -292,6 +292,36 @@ tests:
       result: [false]
     - expression: "@T12Z + 2 hours = @T14Z"
       result: [true]
+    - expression: "@T09:45 + 120 seconds = @T09:47"
+      result: [true]
+    - expression: "@T09:45 + 59 seconds = @T09:45"
+      result: [true]
+    - expression: "@T09:45:23 + 2 minutes = @T09:47:23.000"
+      result: [true]
+    - expression: "@T23:59:23 + 2 minutes = @T00:01:23"
+      result: [true]
+    - expression: "@T23:59 + 60000 milliseconds = @T00:00"
+      result: [true]
+    - desc: The quantity value truncated from 2.9 minutes to 2 minutes in operation with 2010-01-01T23:59
+      expression: "@T23:59 + 2.9 minutes = @T00:01"
+      result: [true]
+    - desc: The quantity value truncated from -2.9 minutes to -2 minutes in operation with 2010-01-01T23:59
+      expression: "@T23:59 - 2.9 minutes = @T23:57"
+      result: [true]
+    - expression: "@T23:59:23 + 5 milliseconds = @T23:59:23.005"
+      result: [true]
+    - expression: "@T23:59:23 + 1.5 seconds = @T23:59:24.500"
+      result: [true]
+    - expression: "@T23:59:23 + 1.5 's' = @T23:59:24.500"
+      result: [true]
+    - expression: "@T23:59:23 - 1.5 's' = @T23:59:21.500"
+      result: [true]
+    - expression: "@T23:59:23 + 1000 milliseconds = @T23:59:24"
+      result: [true]
+    - expression: "@T23:59:23.005 + 995 milliseconds = @T23:59:24"
+      result: [true]
+    - expression: "@T23:59:23.005 + 1990 milliseconds = @T23:59:24.995"
+      result: [true]
 # From the FHIRPath specification: "For precisions above seconds, the decimal
 # portion of the time-valued quantity is ignored, since date/time arithmetic
 # above seconds is performed with calendar duration semantics."
@@ -306,6 +336,8 @@ tests:
     - expression: "@2016-02-28 + 1.5 day"
       result: ['2016-02-29']
     - expression: "@T23:59:23-05:00 + 1.5 hours = @T00:59:23-05:00"
+      result: [true]
+    - expression: "@T23:59:23 + 1.5 hours = @T00:59:23"
       result: [true]
     - expression: "Patient.birthDate - 1 day = @1974-12-24"
       model: r4

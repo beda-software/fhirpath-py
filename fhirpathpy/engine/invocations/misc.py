@@ -169,13 +169,11 @@ def to_date(ctx, coll):
     if ln != 1:
         return []
 
-    value = util.get_text(util.get_data(coll[0]))
-    dateObject = nodes.FP_DateTime(value)
-
-    if not dateObject:
-        return []
-
-    return util.get_data(dateObject)
+    value = util.get_data(coll[0])
+    if isinstance(value, nodes.FP_DateTime):
+        # Without timezone conversion, as in fhirpath.js.
+        value = value.asStr.split("T")[0]
+    return nodes.FP_Date(value) or []
 
 
 def create_converts_to_fn(to_function, _type):

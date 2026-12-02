@@ -1,5 +1,5 @@
 from fhirpathpy.engine.invocations.constants import constants, systemtime
-from fhirpathpy.engine.nodes import FP_DateTime, FP_Time
+from fhirpathpy.engine.nodes import FP_Date, FP_DateTime, FP_Time
 
 
 def now(ctx, data):
@@ -11,7 +11,7 @@ def now(ctx, data):
 def today(ctx, data):
     if not constants.today:
         now = systemtime.now()
-        constants.today = FP_DateTime(now.date().isoformat())
+        constants.today = FP_Date(now.date().isoformat())
     return constants.today
 
 

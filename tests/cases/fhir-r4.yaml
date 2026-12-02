@@ -475,6 +475,17 @@ tests:
         result:
           - true
         model: r4
+      - desc: '** testDateGreaterThanDate'
+        inputfile: patient-example.json
+        expression: today() > Patient.birthDate
+        result:
+          - true
+        model: r4
+      - desc: '** testDateTimeGreaterThanDate2'
+        inputfile: patient-example.json
+        expression: now() > today()
+        model: r4
+        result: []
       - desc: '** testLiteralDateTimeTZGreater'
         inputfile: patient-example.json
         expression: '@2017-11-05T01:30:00.0-04:00 > @2017-11-05T01:15:00.0-05:00'
@@ -2358,6 +2369,16 @@ tests:
         inputfile: patient-example.json
         expression: '@T10 < @T10:30'
         result: []
+      - desc: '** testLessThan24'
+        inputfile: patient-example.json
+        expression: '@2018-03-01T10:30 < @2018-03-01T10:30:00'
+        model: r4
+        result: []
+      - desc: '** testLessThan25'
+        inputfile: patient-example.json
+        expression: '@T10:30 < @T10:30:00'
+        model: r4
+        result: []
       - desc: '** testLessThan26'
         inputfile: patient-example.json
         expression: '@2018-03-01T10:30:00 < @2018-03-01T10:30:00.0'
@@ -2491,6 +2512,16 @@ tests:
       - desc: '** testLessOrEqual25'
         inputfile: patient-example.json
         expression: '@T10 <= @T10:30'
+        result: []
+      - desc: '** testLessOrEqual24'
+        inputfile: patient-example.json
+        expression: '@2018-03-01T10:30 <= @2018-03-01T10:30:00'
+        model: r4
+        result: []
+      - desc: '** testLessOrEqual25'
+        inputfile: patient-example.json
+        expression: '@T10:30 <= @T10:30:00'
+        model: r4
         result: []
       - desc: '** testLessOrEqual26'
         inputfile: patient-example.json
@@ -2626,6 +2657,16 @@ tests:
         inputfile: patient-example.json
         expression: '@T10 >= @T10:30'
         result: []
+      - desc: '** testGreatorOrEqual24'
+        inputfile: patient-example.json
+        expression: '@2018-03-01T10:30 >= @2018-03-01T10:30:00'
+        model: r4
+        result: []
+      - desc: '** testGreatorOrEqual25'
+        inputfile: patient-example.json
+        expression: '@T10:30 >= @T10:30:00'
+        model: r4
+        result: []
       - desc: '** testGreatorOrEqual26'
         inputfile: patient-example.json
         expression: '@2018-03-01T10:30:00 >= @2018-03-01T10:30:00.0'
@@ -2759,6 +2800,16 @@ tests:
       - desc: '** testGreaterThan25'
         inputfile: patient-example.json
         expression: '@T10 > @T10:30'
+        result: []
+      - desc: '** testGreaterThan24'
+        inputfile: patient-example.json
+        expression: '@2018-03-01T10:30 > @2018-03-01T10:30:00'
+        model: r4
+        result: []
+      - desc: '** testGreaterThan25'
+        inputfile: patient-example.json
+        expression: '@T10:30 > @T10:30:00'
+        model: r4
         result: []
       - desc: '** testGreaterThan26'
         inputfile: patient-example.json
@@ -3101,6 +3152,54 @@ tests:
         expression: '''a''+''b'' = ''ab'''
         result:
           - true
+      - desc: '** testPlusDate1'
+        inputfile: patient-example.json
+        expression: '@1973-12-25 + 7 days'
+        result:
+          - '1974-01-01'
+        model: r4
+      - desc: '** testPlusDate2'
+        inputfile: patient-example.json
+        expression: '@1973-12-25 + 7.7 days'
+        result:
+          - '1974-01-01'
+        model: r4
+      - desc: '** testPlusDate9'
+        inputfile: patient-example.json
+        expression: '@1973-12-25 + 1 day'
+        result:
+          - '1973-12-26'
+        model: r4
+      - desc: '** testPlusDate10'
+        inputfile: patient-example.json
+        expression: '@1973-12-25 + 1 month'
+        result:
+          - '1974-01-25'
+        model: r4
+      - desc: '** testPlusDate11'
+        inputfile: patient-example.json
+        expression: '@1973-12-25 + 1 week'
+        result:
+          - '1974-01-01'
+        model: r4
+      - desc: '** testPlusDate12'
+        inputfile: patient-example.json
+        expression: '@1973-12-25 + 1 year'
+        result:
+          - '1974-12-25'
+        model: r4
+      - desc: '** testPlusDate13'
+        inputfile: patient-example.json
+        expression: '@1973-12-25 + 1 ''d'''
+        result:
+          - '1973-12-26'
+        model: r4
+      - desc: '** testPlusDate15'
+        inputfile: patient-example.json
+        expression: '@1973-12-25 + 1 ''wk'''
+        result:
+          - '1974-01-01'
+        model: r4
   - 'group: testConcatenate':
       - desc: '** testConcatenate1'
         inputfile: patient-example.json

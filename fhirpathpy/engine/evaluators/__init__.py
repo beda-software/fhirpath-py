@@ -161,7 +161,7 @@ def quantity_literal(ctx, parentData, node):
 
 def date_time_literal(ctx, parentData, node):
     dateStr = node["text"][1:]
-    return [nodes.FP_DateTime(dateStr)]
+    return [nodes.FP_Date(dateStr) or nodes.FP_DateTime(dateStr)]
 
 
 def time_literal(ctx, parentData, node):
