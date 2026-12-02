@@ -299,6 +299,7 @@ def datetime_raw_output_test():
         ("(@2026-12-01 + 1 day).length()", 'Expected string, but got: "2026-12-02"'),
         ("(@2026-12-01 + 1 day).encode('base64')", 'Expected string, but got: "2026-12-02"'),
         ("(@2026-12-01 + 1 day).decode('base64')", 'Expected string, but got: "2026-12-02"'),
+        ("('a' | 'b').encode('base64')", 'Expected string, but got: ["a", "b"]'),
         ("'abc'.substring(@2026-12-01 + 1 day)", 'Expected integer, but got: "2026-12-02"'),
         ("(@2026-12-01 + 1 day) + 'x'", "Cannot [2026-12-02] + ['x']"),
         ("(@T10:00 | @2026-01-01).max()", "Invalid comparison of a DateTime with something else"),

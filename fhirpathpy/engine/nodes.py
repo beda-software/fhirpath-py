@@ -310,7 +310,7 @@ class FP_TimeBase(FP_Type):
 
     def __eq__(self, other):
         if isinstance(other, ResourceNode):
-            other = other.find_date_time()
+            other = other.convert_data()
         return isinstance(other, FP_TimeBase) and self.equals(other) is True
 
     def __hash__(self):
@@ -839,15 +839,15 @@ class ResourceNode:
         if isinstance(value, FP_TimeBase):
             return value == self
         if isinstance(value, ResourceNode):
-            date_time = self.find_date_time()
-            if date_time is not None and value.find_date_time() is not None:
+            date_time = self.convert_data()
+            if isinstance(date_time, FP_TimeBase) and isinstance(value.convert_data(), FP_TimeBase):
                 return date_time == value
             return self.data == value.data
         return self.data == value
 
     def __hash__(self):
-        date_time = self.find_date_time()
-        if date_time is not None:
+        date_time = self.convert_data()
+        if isinstance(date_time, FP_TimeBase):
             return hash(date_time)
 
         data_hash = hash(json.dumps(self.data, sort_keys=True, default=str))
@@ -874,11 +874,6 @@ class ResourceNode:
     def toJSON(self):
         return json.dumps(self.data)
 
-    def find_date_time(self):
-        """Return a date, dateTime, instant or time node's value as a typed value, else None."""
-        date_time_class = TypeInfo.type_to_class_with_check_string.get(self.path)
-        return date_time_class(self.data) if date_time_class else None
-
     @staticmethod
     def create_node(data, path=None, _data=None, propName=None, index=None):
         if isinstance(data, ResourceNode):
@@ -890,7 +885,12 @@ class ResourceNode:
         cls = TypeInfo.type_to_class_with_check_string.get(self.path)
         if cls:
             data = FP_TimeBase.check_string(cls, data) or data
-        if isinstance(data, abc.Mapping) and data["system"] == "http://unitsofmeasure.org":
+        elif (
+            isinstance(data, abc.Mapping)
+            and data.get("system") == "http://unitsofmeasure.org"
+            and isinstance(data.get("value"), int | float | Decimal)
+            and isinstance(data.get("code"), str)
+        ):
             if "comparator" in data:
                 raise ValueError("Cannot convert a FHIR.Quantity that has a comparator")
             data = FP_Quantity(

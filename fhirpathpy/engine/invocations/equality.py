@@ -238,7 +238,8 @@ def typecheck(a, b):
 def get_comparable_data(value):
     """Return a resource date, dateTime, instant or time as a typed value, other values as data."""
     if isinstance(value, nodes.ResourceNode):
-        return value.find_date_time() or util.get_data(value)
+        converted = value.convert_data()
+        return converted if isinstance(converted, nodes.FP_TimeBase) else util.get_data(value)
     return util.get_data(value)
 
 
