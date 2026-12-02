@@ -788,17 +788,13 @@ class FP_DateTime(FP_TimeBase):
     @staticmethod
     def _extractDateByPrecision(date_obj: datetime, precision):
         shown_precision = 7 if precision == 6 and date_obj.microsecond else precision
-        format = {
-            1: "%Y",
-            2: "%Y-%m",
-            3: "%Y-%m-%d",
-            4: "%Y-%m-%dT%H",
-            5: "%Y-%m-%dT%H:%M",
-            6: "%Y-%m-%dT%H:%M:%S",
-            7: "%Y-%m-%dT%H:%M:%S.%f",
-        }
-        formatted_date = date_obj.strftime(format[shown_precision])
-        return formatted_date[:-3] if shown_precision == 7 else formatted_date
+        # isoformat, unlike strftime("%Y") on glibc, pads years below 1000 to four digits.
+        time_specs = {4: "hours", 5: "minutes", 6: "seconds", 7: "milliseconds"}
+        date_lengths = {1: len("YYYY"), 2: len("YYYY-MM"), 3: len("YYYY-MM-DD")}
+        naive_date_obj = date_obj.replace(tzinfo=None)
+        if shown_precision in time_specs:
+            return naive_date_obj.isoformat(timespec=time_specs[shown_precision])
+        return naive_date_obj.date().isoformat()[: date_lengths[shown_precision]]
 
     def _convertDatetime(self, date_list):
         year = date_list[0]
