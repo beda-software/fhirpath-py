@@ -773,7 +773,7 @@ class FP_DateTime(FP_TimeBase):
             return None
 
         if self._precision >= FP_DateTime.minPrecision:
-            return get_timestamp(self._dateTimeObject)
+            return self._dateTimeObject.timestamp()
 
         integer_result = 0
         for prec in range(self._precision):
@@ -830,15 +830,6 @@ class FP_DateTime(FP_TimeBase):
         return datetime.strptime(date_string, "%Y-%m-%d %H:%M:%S.%f")
 
 
-def get_timestamp(value: datetime) -> float:
-    """Return the POSIX timestamp of a value, also for naive values near year 1 or 9999."""
-    try:
-        return value.timestamp()
-    except (ValueError, OverflowError, OSError):
-        # shortcut: reads such a naive value as UTC, not local time; compute the local offset if it matters
-        return (value - datetime(1970, 1, 1)).total_seconds()
-
-
 class FP_Date(FP_DateTime):
     """A date-only value (year, month or day precision), typed System.Date."""
 
@@ -881,20 +872,16 @@ class ResourceNode:
             return value == self
         if isinstance(value, ResourceNode):
             if self.date_time is not None and value.date_time is not None:
-                return self._is_same_date_time(value)
+                # Unequal hashes skip the slow date/time comparison.
+                return self.data == value.data or (
+                    hash(self) == hash(value) and self.date_time == value.date_time
+                )
             return self.data == value.data
         return self.data == value
 
-    def _is_same_date_time(self, other: "ResourceNode") -> bool:
-        """Compare cheaply first: equal text is equal, and equal values have equal hashes."""
-        if self.data == other.data:
-            return True
-
-        return self._date_time_hash == other._date_time_hash and self.date_time == other.date_time
-
     def __hash__(self):
         if self.date_time is not None:
-            return self._date_time_hash
+            return hash(self.date_time)
 
         data_hash = hash(json.dumps(self.data, sort_keys=True, default=str))
         path_hash = hash(self.path)
@@ -932,10 +919,6 @@ class ResourceNode:
         cls = TypeInfo.type_to_class_with_check_string.get(self.path)
         value = FP_TimeBase.check_string(cls, self.data) if cls else None
         return value if value is not None and value.has_instant() else None
-
-    @cached_property
-    def _date_time_hash(self) -> int:
-        return hash(self.date_time)
 
     def convert_data(self):
         data = self.data
