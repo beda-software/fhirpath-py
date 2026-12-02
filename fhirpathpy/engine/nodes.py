@@ -1,3 +1,4 @@
+import contextlib
 import copy
 import json
 import math
@@ -316,6 +317,9 @@ class FP_TimeBase(FP_Type):
     def __hash__(self):
         return hash(self._getDateTimeInt())
 
+    def __repr__(self):
+        return self.asStr
+
     def __lt__(self, other):
         return self.compare(other) == -1
 
@@ -431,7 +435,8 @@ class FP_TimeBase(FP_Type):
 
     def compare(self, otherDateTime):
         if not self._is_same_kind(otherDateTime):
-            raise TypeError
+            type_name = "Time" if isinstance(self, FP_Time) else "DateTime"
+            raise TypeError(f"Invalid comparison of a {type_name} with something else")
 
         thisDateTimeList = self._getMatchAsList()
         otherDateTimeList = otherDateTime._getMatchAsList()
@@ -495,8 +500,10 @@ class FP_TimeBase(FP_Type):
                 date_obj = date_obj.replace(tzinfo=datetime.strptime(offset, "%z").tzinfo)
                 if time_unit in ["year", "month", "week", "day"]:
                     # Calendar units count in server local time, as in fhirpath.js, so a
-                    # day keeps the local wall-clock time across a DST change.
-                    date_obj = date_obj.astimezone().replace(tzinfo=None)
+                    # day keeps the local wall-clock time across a DST change. Out of the
+                    # local datetime range, they count in the input's own offset.
+                    with contextlib.suppress(OverflowError):
+                        date_obj = date_obj.astimezone().replace(tzinfo=None)
             if time_unit == "year":
                 result = date_obj + relativedelta(years=value)
             elif time_unit == "month" and precision == 1:
@@ -755,10 +762,23 @@ class FP_DateTime(FP_TimeBase):
     @staticmethod
     def build_in_local_timezone(value: datetime, precision: int) -> "FP_DateTime":
         """Build a DateTime at the server's local offset, written as Z on a UTC server."""
-        local_value = value.astimezone()
+        local_value = FP_DateTime._convert_to_local_offset(value)
         offset = local_value.isoformat()[-6:]
         local_text = FP_DateTime._extractDateByPrecision(local_value, precision)
         return FP_DateTime(local_text + ("Z" if offset == "+00:00" else offset))
+
+    @staticmethod
+    def _convert_to_local_offset(value: datetime) -> datetime:
+        """Convert to the local offset cut to whole minutes, as fhirpath.js does, or to UTC out of range.
+
+        Historical local offsets can have seconds, which the FHIRPath offset can't hold.
+        """
+        try:
+            local_offset = value.astimezone().utcoffset()
+            offset_minutes = int(local_offset.total_seconds() / 60)
+            return value.astimezone(timezone(timedelta(minutes=offset_minutes)))
+        except OverflowError:
+            return value.astimezone(timezone.utc)
 
     @staticmethod
     def _extractDateByPrecision(date_obj: datetime, precision):
@@ -825,13 +845,20 @@ class ResourceNode:
         self.index: int | None = index
 
     def __eq__(self, value):
-        if isinstance(value, ResourceNode):
-            return self.data == value.data
         if isinstance(value, FP_TimeBase):
             return value == self
+        if isinstance(value, ResourceNode):
+            date_time = self.find_date_time()
+            if date_time is not None and value.find_date_time() is not None:
+                return date_time == value
+            return self.data == value.data
         return self.data == value
 
     def __hash__(self):
+        date_time = self.find_date_time()
+        if date_time is not None:
+            return hash(date_time)
+
         data_hash = hash(json.dumps(self.data, sort_keys=True, default=str))
         path_hash = hash(self.path)
         return hash((data_hash, path_hash))

@@ -2,7 +2,6 @@ import base64
 import re
 
 from fhirpathpy.engine import util
-from fhirpathpy.engine.nodes import FP_TimeBase
 
 
 def ensure_string_singleton(x):
@@ -10,9 +9,9 @@ def ensure_string_singleton(x):
         d = util.get_data(x[0])
         if isinstance(d, str):
             return d
-        raise Exception("Expected string, but got " + str(d))
+        raise Exception("Expected string, but got: " + util.format_error_value(d))
 
-    raise Exception("Expected string, but got " + str(x))
+    raise Exception("Expected string, but got: " + str(x))
 
 
 def index_of(ctx, coll, substr):
@@ -83,12 +82,9 @@ def encode(ctx, coll, format):
     if not coll:
         return []
 
-    str_to_encode = coll[0] if isinstance(coll, list) else coll
+    str_to_encode = ensure_string_singleton(util.arraify(coll))
     if not str_to_encode:
         return []
-
-    if isinstance(str_to_encode, FP_TimeBase):
-        raise Exception("Expected string, but got " + str_to_encode.asStr)
 
     if format in ["urlbase64", "base64url"]:
         encoded = base64.b64encode(str_to_encode.encode()).decode()
@@ -107,7 +103,7 @@ def decode(ctx, coll, format):
     if not coll:
         return []
 
-    str_to_decode = coll[0] if isinstance(coll, list) else coll
+    str_to_decode = ensure_string_singleton(util.arraify(coll))
     if not str_to_decode:
         return []
 
