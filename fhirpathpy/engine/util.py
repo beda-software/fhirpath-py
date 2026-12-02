@@ -110,7 +110,7 @@ def uniq(arr):
 def is_date_time(value):
     """Tell whether the value is a date/time or a resource date, dateTime, instant or time node."""
     if isinstance(value, ResourceNode):
-        return isinstance(value.convert_data(), FP_TimeBase)
+        return value.date_time is not None
     return isinstance(value, FP_TimeBase)
 
 

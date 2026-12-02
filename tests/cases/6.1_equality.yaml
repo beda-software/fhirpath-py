@@ -164,6 +164,10 @@ tests:
         expression: '@2018 = @2019-02'
         result: [false]
 
+      - desc: 'Times with more than six fraction digits compare by their hours'
+        expression: '@T10:00:00.1234567 = @T11:00:00.1234567'
+        result: [false]
+
       - desc:  'DateTime literal compared with DateTime (month)'
         expression: '@2018-02 = @2018-02'
         result: [true]

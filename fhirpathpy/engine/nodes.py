@@ -6,6 +6,7 @@ import re
 from collections import abc
 from datetime import datetime, timedelta, timezone
 from decimal import ROUND_HALF_UP, ROUND_UP, Decimal
+from functools import cached_property
 
 from dateutil import parser
 from dateutil.relativedelta import relativedelta
@@ -311,7 +312,7 @@ class FP_TimeBase(FP_Type):
 
     def __eq__(self, other):
         if isinstance(other, ResourceNode):
-            other = other.convert_data()
+            other = other.date_time
         return isinstance(other, FP_TimeBase) and self.equals(other) is True
 
     def __hash__(self):
@@ -325,6 +326,15 @@ class FP_TimeBase(FP_Type):
 
     def __gt__(self, other):
         return self.compare(other) == 1
+
+    def has_instant(self) -> bool:
+        """Tell whether the text names a real calendar instant, unlike 2026-02-30 or 10:61."""
+        try:
+            self._normalize_datetime(self._getMatchAsList())
+            self._getDateTimeInt()
+        except (ValueError, OverflowError):
+            return False
+        return True
 
     def _extractAsMatchList(self, matchData, matchGroupsIndices, is_date=True):
         result = []
@@ -626,9 +636,11 @@ class FP_Time(FP_TimeBase):
                 "%H",
             ]
 
+            # strptime's %f takes at most six fraction digits.
+            time_str = re.sub(r"(\.\d{6})\d+", r"\1", self.asStr)
             for fmt in formats:
                 try:
-                    parsed_datetime = datetime.strptime(self.asStr, fmt)
+                    parsed_datetime = datetime.strptime(time_str, fmt)
                     if parsed_datetime.tzinfo:
                         parsed_datetime = parsed_datetime.astimezone(timezone.utc)
                     self._pyTimeObject = parsed_datetime.time()
@@ -724,8 +736,8 @@ class FP_DateTime(FP_TimeBase):
             return self.asStr
         if self.asStr and len(self.asStr) <= 4:
             return self.asStr
-        if self._getDateTimeObject():
-            iso_str = self._getDateTimeObject().isoformat()
+        if self._dateTimeObject:
+            iso_str = self._dateTimeObject.isoformat()
             if "." in iso_str:
                 iso_str = iso_str[: iso_str.index(".") + 4] + iso_str[iso_str.index(".") + 7 :]
             return iso_str
@@ -740,12 +752,16 @@ class FP_DateTime(FP_TimeBase):
     def _getMatchAsList(self):
         return self._dateTimeAsList
 
-    def _getDateTimeObject(self):
+    @cached_property
+    def _dateTimeObject(self) -> datetime | None:
         if self._dateTimeMatchData:
             if "Z" in self.asStr:
                 date_str = self.asStr.replace("Z", "+00:00")
             else:
                 date_str = self.asStr
+            if self._precision >= FP_DateTime.minPrecision:
+                with contextlib.suppress(ValueError):
+                    return datetime.fromisoformat(date_str)
             return parser.parse(date_str)
         return None
 
@@ -757,8 +773,7 @@ class FP_DateTime(FP_TimeBase):
             return None
 
         if self._precision >= FP_DateTime.minPrecision:
-            dateTimeObject = self._getDateTimeObject()
-            return dateTimeObject.timestamp()
+            return self._dateTimeObject.timestamp()
 
         integer_result = 0
         for prec in range(self._precision):
@@ -856,16 +871,17 @@ class ResourceNode:
         if isinstance(value, FP_TimeBase):
             return value == self
         if isinstance(value, ResourceNode):
-            date_time = self.convert_data()
-            if isinstance(date_time, FP_TimeBase) and isinstance(value.convert_data(), FP_TimeBase):
-                return date_time == value
+            if self.date_time is not None and value.date_time is not None:
+                # Unequal hashes skip the slow date/time comparison.
+                return self.data == value.data or (
+                    hash(self) == hash(value) and self.date_time == value.date_time
+                )
             return self.data == value.data
         return self.data == value
 
     def __hash__(self):
-        date_time = self.convert_data()
-        if isinstance(date_time, FP_TimeBase):
-            return hash(date_time)
+        if self.date_time is not None:
+            return hash(self.date_time)
 
         data_hash = hash(json.dumps(self.data, sort_keys=True, default=str))
         path_hash = hash(self.path)
@@ -897,11 +913,17 @@ class ResourceNode:
             return data
         return ResourceNode(data, path, _data, propName, index)
 
+    @cached_property
+    def date_time(self) -> FP_TimeBase | None:
+        """The node as a typed value when its path is a date/time type and its text a real instant."""
+        cls = TypeInfo.type_to_class_with_check_string.get(self.path)
+        value = FP_TimeBase.check_string(cls, self.data) if cls else None
+        return value if value is not None and value.has_instant() else None
+
     def convert_data(self):
         data = self.data
-        cls = TypeInfo.type_to_class_with_check_string.get(self.path)
-        if cls:
-            data = FP_TimeBase.check_string(cls, data) or data
+        if self.path in TypeInfo.type_to_class_with_check_string:
+            data = self.date_time or data
         elif (
             isinstance(data, abc.Mapping)
             and data.get("system") == "http://unitsofmeasure.org"

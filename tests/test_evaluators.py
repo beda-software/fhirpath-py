@@ -393,6 +393,28 @@ def resource_datetime_comparison_test(expression: str, expected: list):
 
 
 @pytest.mark.usefixtures("server_timezone")
+@pytest.mark.parametrize(
+    "expression",
+    [
+        "(Observation.effective | Observation.issued).count()",
+        "Observation.component.value.distinct().count()",
+    ],
+)
+def keep_same_instant_at_other_precision_test(expression: str):
+    observation = {
+        "resourceType": "Observation",
+        "effectiveDateTime": "2026-12-01T10:00",
+        "issued": "2026-12-01T10:00:00Z",
+        "component": [
+            {"valueDateTime": "2026-12-01T10:00"},
+            {"valueDateTime": "2026-12-01T10:00:00Z"},
+            {"valueDateTime": "2026-12-01T10:00:00Z"},
+        ],
+    }
+    assert evaluate(observation, expression, {}, models["r4"]) == [2]
+
+
+@pytest.mark.usefixtures("server_timezone")
 def now_function_test():
     with mock.patch("fhirpathpy.engine.invocations.datetime.systemtime") as datetime_mock:
         datetime_mock.now.side_effect = [
