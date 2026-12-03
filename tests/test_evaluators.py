@@ -136,6 +136,30 @@ def where_boolean_field_test():
 
 
 @pytest.mark.parametrize(
+    ("path", "expected"),
+    [
+        ("telecom.where(rank).id", ["zero", "one"]),
+        ("telecom.where(value).id", ["empty"]),
+        ("contact.where(name).id", ["emptyname"]),
+        ("contact.exists(name)", [True]),
+        ("communication.exists(preferred)", [False]),
+    ],
+)
+def where_non_boolean_values_are_true_test(path, expected):
+    patient = {
+        "resourceType": "Patient",
+        "telecom": [
+            {"id": "zero", "rank": 0},
+            {"id": "one", "rank": 1},
+            {"id": "empty", "value": ""},
+        ],
+        "contact": [{"id": "emptyname", "name": {}}],
+        "communication": [{"preferred": False}],
+    }
+    assert evaluate(patient, f"Patient.{path}") == expected
+
+
+@pytest.mark.parametrize(
     ("resource", "path", "expected"),
     [
         ({"list_1": [1, 2, 3, 4], "list_2": [3, 5]}, "list_1.intersect([list_2])", [3]),
