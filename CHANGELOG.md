@@ -1,3 +1,9 @@
+## 3.0.1
+
+- Type `model` and `options` of `evaluate` and `compile` as the exported `Model` and `Options` TypedDicts; `models`
+  is typed as `Model` values. Runtime is unchanged; type-checked callers that pass a plain `dict` annotate it as
+  `Model` or `Options`
+
 ## 3.0.0
 
 **Breaking changes**

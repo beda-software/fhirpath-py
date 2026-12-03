@@ -2,10 +2,13 @@ import json
 import os
 import pathlib
 from collections import defaultdict
+from typing import cast
+
+from fhirpathpy import Model
 
 current_dir = pathlib.Path(__file__).parent.resolve()
 
-models = defaultdict(dict)
+models = cast("defaultdict[str, Model]", defaultdict(dict))
 
 dirs = [f for f in os.listdir(current_dir)]
 
