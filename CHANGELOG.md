@@ -25,7 +25,7 @@
 - Run error test cases and make not() fail on multiple items #90 @pradeeppeddineni
 - Fix where() filtering for boolean fields #86 @vera-rubin
 - Treat null placeholders in primitive arrays as items without a value in string, math, logic, aggregate and
-  set functions #TBD @ruscoder
+  set functions #115 @ruscoder
 
 ## 2.2.5
 
