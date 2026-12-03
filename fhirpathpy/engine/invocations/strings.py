@@ -134,7 +134,7 @@ def join(ctx, coll, separator=""):
         d = util.get_data(n)
         if isinstance(d, str):
             stringValues.append(d)
-        else:
+        elif d is not None:
             raise TypeError("Join requires a collection of strings.")
 
     return separator.join(stringValues)

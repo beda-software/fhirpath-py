@@ -61,7 +61,9 @@ def doInvoke(ctx, fn_name, data, raw_params):
 
     invocation = invocation_registry[fn_name]
 
-    if "nullable_input" in invocation and util.is_nullable(data):
+    if "nullable_input" in invocation and (
+        util.is_nullable(data) or len(data) == 1 and util.get_data(data[0]) is None
+    ):
         return []
 
     if "variadic" in invocation:
@@ -172,7 +174,7 @@ def make_param(ctx, parentData, node_type, param):
             "Unexpected collection" + json.dumps(res) + "; expected singleton of type " + node_type
         )
 
-    if len(res) == 0:
+    if len(res) == 0 or util.get_data(res[0]) is None:
         return []
 
     if node_type not in param_check_table:

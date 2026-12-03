@@ -10,7 +10,7 @@ Adds the math functions to the given FHIRPath engine.
 def is_empty(x):
     if util.is_number(x):
         return False
-    return util.is_empty(x)
+    return util.is_empty(x) or len(x) == 1 and util.get_data(x[0]) is None
 
 
 def ensure_number_singleton(x):
@@ -48,6 +48,9 @@ def minus(ctx, xs, ys):
 
     x = util.get_data(util.val_data_converted(xs[0]))
     y = util.get_data(util.val_data_converted(ys[0]))
+
+    if x is None or y is None:
+        return []
 
     if util.is_number(x) and util.is_number(y):
         return x - y
@@ -101,6 +104,9 @@ def plus(ctx, xs, ys):
     vs string if decimals are represented as strings), in order to support
     "as" and "is", but that support is deferred for now.
     """
+    if x is None or y is None:
+        return []
+
     if isinstance(x, str) and isinstance(y, str):
         return x + y
 

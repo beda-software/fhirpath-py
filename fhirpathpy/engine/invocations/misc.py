@@ -116,7 +116,7 @@ def to_decimal(ctx, coll):
 
 
 def to_string(ctx, coll):
-    if len(coll) != 1:
+    if len(coll) != 1 or util.get_data(coll[0]) is None:
         return []
 
     value = util.get_text(util.get_data(coll[0]))

@@ -15,25 +15,28 @@ def unwrap_values(x):
 
 
 def avg_fn(ctx, x):
-    if count_fn(ctx, x) == 0:
+    if count_fn(ctx, x) == 0 or None in unwrap_values(x):
         return []
 
     return div(ctx, sum_fn(ctx, x), count_fn(ctx, x))
 
 
 def sum_fn(ctx, x):
+    if None in unwrap_values(x):
+        return []
+
     return sum(unwrap_values(x))
 
 
 def min_fn(ctx, x):
-    if count_fn(ctx, x) == 0:
+    if count_fn(ctx, x) == 0 or None in unwrap_values(x):
         return []
 
     return min(unwrap_values(x))
 
 
 def max_fn(ctx, x):
-    if count_fn(ctx, x) == 0:
+    if count_fn(ctx, x) == 0 or None in unwrap_values(x):
         return []
 
     return max(unwrap_values(x))
