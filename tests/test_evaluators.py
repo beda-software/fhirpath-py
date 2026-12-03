@@ -287,6 +287,14 @@ def compare_mixed_offsets_test(server_timezone, expression: str, expected: list)
     assert evaluate({}, expression) == expected
 
 
+def drop_extension_only_primitive_from_raw_output_test():
+    patient = {
+        "resourceType": "Patient",
+        "_active": {"extension": [{"url": "u", "valueBoolean": True}]},
+    }
+    assert evaluate(patient, "Patient.active", options={"returnRawData": True}) == []
+
+
 def datetime_raw_output_test():
     [result] = evaluate({}, "@2026-12-01 + 1 day", options={"returnRawData": True})
     assert isinstance(result, FP_DateTime)
