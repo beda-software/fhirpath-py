@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
-from typing import Any, Protocol, TypeVar, cast
+from typing import Any, Protocol, TypedDict, TypeVar, cast
 
 from fhirpathpy.engine import do_eval
 from fhirpathpy.engine.invocations.constants import constants
@@ -16,7 +16,7 @@ from fhirpathpy.engine.util import (
 from fhirpathpy.parser import parse
 
 __title__ = "fhirpathpy"
-__version__ = "3.0.0"
+__version__ = "3.0.1"
 __author__ = "beda.software"
 __license__ = "MIT"
 __copyright__ = "Copyright 2026 beda.software"
@@ -26,6 +26,19 @@ VERSION = __version__
 
 ResourceType = Mapping[str, Any]
 ContextType = Mapping[str, Any] | None
+
+
+class Model(TypedDict):
+    choiceTypePaths: dict[str, list[str]]
+    pathsDefinedElsewhere: dict[str, str]
+    type2Parent: dict[str, str]
+    path2Type: dict[str, str]
+
+
+class Options(TypedDict, total=False):
+    userInvocationTable: dict[str, Any]
+    traceFn: Callable[[str, list], Any]
+    returnRawData: bool
 
 
 def apply_parsed_path(resource, parsedPath, context=None, model=None, options=None):
@@ -107,9 +120,9 @@ def apply_parsed_path(resource, parsedPath, context=None, model=None, options=No
 def evaluate(
     resource: ResourceType | list,
     path: str | dict,
-    context: dict | None = None,
-    model: dict | None = None,
-    options: dict | None = None,
+    context: ContextType = None,
+    model: Model | None = None,
+    options: Options | None = None,
 ) -> list:
     """
     Evaluates the "path" FHIRPath expression on the given resource, using data
@@ -136,7 +149,7 @@ def evaluate(
 
 
 def compile(
-    path: str, model: dict | None = None, options: dict | None = None
+    path: str, model: Model | None = None, options: Options | None = None
 ) -> Callable[[ResourceType, ContextType], list]:
     """
     Returns a function that takes a resource and an optional context hash (see
