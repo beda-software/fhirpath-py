@@ -115,8 +115,6 @@ def equivalence(ctx, x, y):
 
 
 def datetime_equality(ctx, x, y):
-    x = remove_duplicate_extension(x)
-    y = remove_duplicate_extension(y)
     if len(x) != len(y):
         return False
     if x[0] is None or y[0] is None:
@@ -161,34 +159,9 @@ def check_length(value):
     if len(value) > 1:
         raise Exception(
             "Was expecting no more than one element but got "
-            + json.dumps(value)
+            + json.dumps(value, default=lambda item: str(util.get_data(item)))
             + ". Singleton was expected"
         )
-
-
-def remove_duplicate_extension(list):
-    """
-    This is a temporary solution for cases where the list contains 2 items with the same key,
-    like birthDate and _birthDate. Needs to be fixed to a better solution.
-    """
-    if (
-        len(list) == 2
-        and isinstance(list[1], nodes.ResourceNode)
-        and ("extension" in list[1].data or is_date_element(list[0], list[1]))
-    ):
-        return list[:1]
-    return list
-
-
-def is_date_element(value, element: nodes.ResourceNode) -> bool:
-    """Tell whether the element node holds the id or extensions of a typed date value."""
-    return (
-        isinstance(value, nodes.ResourceNode)
-        and value.date_time is not None
-        and isinstance(element.data, abc.Mapping)
-        and element.path == value.path
-        and element.propName == value.propName
-    )
 
 
 def typecheck(a, b):
@@ -204,9 +177,6 @@ def typecheck(a, b):
     returns the singleton values of the arrays a, and b.  If one was an FP_Type and the other was convertible, the coverted value will be retureed
     """
     rtn = None
-
-    a = remove_duplicate_extension(a)
-    b = remove_duplicate_extension(b)
 
     check_length(a)
     check_length(b)

@@ -5,6 +5,8 @@
 - `evaluate` and `compile` return date/time and Quantity values as `str`; `returnRawData` keeps the objects
 - Date-only values are `Date`, not `DateTime`
 - String functions raise on date/time values
+- Member access returns a primitive and its `_x` element as one item: count(), first()/last(), comparisons and
+  output see one value; `.id`, `.extension`, `children()` and `descendants()` on it read the element
 
 - Keep date/time values typed so comparisons respect timezone offsets #102 @ruscoder
 - Add a Date type for date-only values #103 @ruscoder
@@ -15,6 +17,7 @@
 - Fix Time + time quantity at every precision and without an offset #96 @ruscoder
 - Fix subtracting months from a year-only date #99 @ruscoder
 - Allow python-dateutil 3 and 4 #92 @itzzdev09
+- Add hasValue() and keep a primitive and its extensions as one item #91 @pradeeppeddineni
 
 ## 2.2.5
 

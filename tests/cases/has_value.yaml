@@ -99,11 +99,45 @@ tests:
       result:
         - true
 
+    - desc: '** children() of a primitive are its id and extensions'
+      expression: Functions.attrValueAndExt.children()
+      result:
+        - a1
+        - url: url1
+          valueString: x
+
+    - desc: '** descendants() of a primitive'
+      expression: Functions.attrValueAndExt.descendants()
+      result:
+        - a1
+        - url: url1
+          valueString: x
+        - url1
+        - x
+
+    - desc: '** children() of birthDate with an extension (without using FHIR model data)'
+      inputfile: patient-example.json
+      expression: Patient.birthDate.children().url
+      result:
+        - http://hl7.org/fhir/StructureDefinition/patient-birthTime
+
+    - desc: '** descendants() of birthDate with an extension (using FHIR model data)'
+      inputfile: patient-example.json
+      model: r4
+      expression: Patient.birthDate.descendants().count()
+      result:
+        - 3
+
+    - desc: '** comparing a primitive and an element with an extension needs a singleton'
+      expression: (1 | Functions.complexWithExt) > 0
+      error: true
+
 subject:
   resourceType: Functions
   attrValue: abc
   attrValueAndExt: abc
   _attrValueAndExt:
+    id: a1
     extension:
       - url: url1
         valueString: x
@@ -115,6 +149,10 @@ subject:
   coding:
     system: http://loinc.org
     code: 1234-5
+  complexWithExt:
+    extension:
+      - url: url4
+        valueString: w
   list:
     - a
     - b
