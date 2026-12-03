@@ -102,7 +102,7 @@ def uniq(arr):
         try:
             key = json.dumps(x, sort_keys=True)
         except TypeError:
-            key = x if is_date_time(x) else str(x)
+            key = x if is_date_time(x) or get_data(x) is None else str(x)
         ordered_dict.setdefault(key, x)
     return list(ordered_dict.values())
 

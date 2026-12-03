@@ -115,6 +115,9 @@ def item_equivalence(ctx, x, y):
     if isinstance(a, str) and isinstance(b, str):
         return normalize_string(a) == normalize_string(b)
 
+    if a is None or b is None:
+        return a is None and b is None
+
     if isinstance(a, Decimal) or isinstance(b, Decimal):
         return is_equivalent(a, b)
 
@@ -148,7 +151,7 @@ def item_equivalence(ctx, x, y):
 
         return deep_equal(a, b)
 
-    return x == y
+    return a == b
 
 
 def datetime_equality(ctx, x, y):
@@ -268,7 +271,7 @@ def get_comparable_data(value):
 def lt(ctx, a, b):
     if len(a) == 0 or len(b) == 0:
         return []
-    if a[0] is None or b[0] is None:
+    if util.get_data(a[0]) is None or util.get_data(b[0]) is None:
         return []
 
     vals = typecheck(a, b)
@@ -286,7 +289,7 @@ def lt(ctx, a, b):
 def gt(ctx, a, b):
     if len(a) == 0 or len(b) == 0:
         return []
-    if a[0] is None or b[0] is None:
+    if util.get_data(a[0]) is None or util.get_data(b[0]) is None:
         return []
 
     vals = typecheck(a, b)
@@ -304,7 +307,7 @@ def gt(ctx, a, b):
 def lte(ctx, a, b):
     if len(a) == 0 or len(b) == 0:
         return []
-    if a[0] is None or b[0] is None:
+    if util.get_data(a[0]) is None or util.get_data(b[0]) is None:
         return []
 
     vals = typecheck(a, b)
@@ -322,7 +325,7 @@ def lte(ctx, a, b):
 def gte(ctx, a, b):
     if len(a) == 0 or len(b) == 0:
         return []
-    if a[0] is None or b[0] is None:
+    if util.get_data(a[0]) is None or util.get_data(b[0]) is None:
         return []
 
     vals = typecheck(a, b)

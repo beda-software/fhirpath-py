@@ -1,0 +1,103 @@
+tests:
+  - 'group: Null placeholder in a primitive list is an item without a value':
+
+    - desc: '** string functions return empty'
+      expression:
+        - Functions.listWithExt[1].length()
+        - Functions.listWithExt[1].upper()
+        - Functions.listWithExt[1].toString()
+      result: []
+
+    - desc: '** join() skips the placeholder'
+      expression: Functions.listWithExt.join(',')
+      result:
+        - a,c
+
+    - desc: '** & treats the placeholder as an empty string'
+      expression: "'x' & Functions.listWithExt[1]"
+      result:
+        - x
+
+    - desc: '** and with a placeholder is empty'
+      expression: true and Functions.listWithExt[1]
+      result: []
+
+    - desc: '** placeholders with different extensions are not equal'
+      expression: Functions.nullsWithExt[0] = Functions.nullsWithExt[2]
+      result:
+        - false
+
+    - desc: '** placeholders are equivalent'
+      expression: Functions.nullsWithExt[0] ~ Functions.nullsWithExt[2]
+      result:
+        - true
+
+    - desc: '** distinct() keeps placeholders with different extensions'
+      expression: Functions.nullsWithExt.distinct().count()
+      result:
+        - 3
+
+    - desc: '** union of the same placeholder'
+      expression: (Functions.nullsWithExt[0] | Functions.nullsWithExt[0]).count()
+      result:
+        - 1
+
+    - desc: '** union of equal placeholders from different paths'
+      expression: (Functions.nullsWithExt[0] | Functions.otherNulls).count()
+      result:
+        - 1
+
+    - desc: '** a placeholder is not equivalent to a decimal'
+      expression:
+        - Functions.numsWithNull[0] ~ 1.5
+        - 1.5 ~ Functions.numsWithNull[0]
+      result:
+        - false
+
+    - desc: '** aggregates over a placeholder are empty'
+      expression:
+        - Functions.numsWithNull.sum()
+        - Functions.numsWithNull.max()
+        - Functions.numsWithNull.avg()
+      result: []
+
+    - desc: '** math on a placeholder is empty'
+      expression:
+        - Functions.numsWithNull[0] + 1
+        - Functions.numsWithNull[0] * 2
+        - Functions.numsWithNull[0] < 1
+        - Functions.numsWithNull[0].abs()
+      result: []
+
+subject:
+  resourceType: Functions
+  listWithExt:
+    - a
+    - null
+    - c
+  _listWithExt:
+    - null
+    - extension:
+        - url: url2
+          valueString: y
+    - extension:
+        - url: url3
+          valueString: z
+  nullsWithExt:
+    - null
+    - b
+    - null
+  _nullsWithExt:
+    - id: n1
+    - null
+    - id: n2
+  otherNulls:
+    - null
+  _otherNulls:
+    - id: n1
+  numsWithNull:
+    - null
+    - 1
+  _numsWithNull:
+    - id: n0
+    - null

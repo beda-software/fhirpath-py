@@ -27,6 +27,8 @@
 - Run error test cases and make not() fail on multiple items #90 @pradeeppeddineni
 - Fix where() filtering for boolean fields #86 @vera-rubin
 - Keep non-boolean values such as `0`, `""` and `{}` in where() criteria #112 @ruscoder
+- Treat null placeholders in primitive arrays as items without a value in string, math, logic, aggregate and
+  set functions #115 @ruscoder
 
 ## 2.2.5
 

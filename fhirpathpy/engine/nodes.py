@@ -876,12 +876,15 @@ class ResourceNode:
                 return self.data == value.data or (
                     hash(self) == hash(value) and self.date_time == value.date_time
                 )
-            return self.data == value.data
+            return self.data == value.data and (self.data is not None or self._data == value._data)
         return self.data == value
 
     def __hash__(self):
         if self.date_time is not None:
             return hash(self.date_time)
+
+        if self.data is None:
+            return hash(json.dumps(self._data, sort_keys=True, default=str))
 
         data_hash = hash(json.dumps(self.data, sort_keys=True, default=str))
         path_hash = hash(self.path)

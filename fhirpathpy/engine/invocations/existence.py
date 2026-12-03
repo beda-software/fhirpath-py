@@ -21,6 +21,9 @@ def count_fn(ctx, value):
 
 
 def not_fn(ctx, x):
+    if len(x) == 1 and util.get_data(x[0]) is None:
+        return []
+
     # singleton() returns [] for an empty input and raises for more than one item
     data = misc.singleton(x, "Boolean")
 
@@ -126,7 +129,7 @@ def distinct_fn(ctx, x):
     }
 
     if all(isinstance(v, nodes.ResourceNode) for v in x):
-        data = [v if util.is_date_time(v) else v.data for v in x]
+        data = [v if util.is_date_time(v) or v.data is None else v.data for v in x]
         unique = util.uniq(data)
         return [nodes.ResourceNode.create_node(item) for item in unique]
 
