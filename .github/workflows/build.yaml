@@ -30,7 +30,8 @@ jobs:
     - name: Run tests
       run: pipenv run pytest
     - name: Upload coverage to Codecov
-      uses: codecov/codecov-action@v3
+      uses: codecov/codecov-action@v5
+      timeout-minutes: 5
       with:
         token: ${{ secrets.CODECOV_TOKEN }}
         env_vars: PYTHON

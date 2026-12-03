@@ -50,11 +50,10 @@ class YamlFile(pytest.File):
         if "expression" in test and not is_disabled:
             if isinstance(test["expression"], list):
                 for expression in test["expression"]:
-                    test["expression"] = expression
                     yield YamlItem.from_parent(
                         self,
                         name=name,
-                        test=test,
+                        test={**test, "expression": expression},
                         resource=subject,
                     )
             else:
@@ -80,8 +79,7 @@ class YamlItem(pytest.Item):
         model = models[self.test["model"]] if "model" in self.test else None
 
         if "inputfile" in self.test:
-            if self.test["inputfile"] in resources:
-                resource = resources[self.test["inputfile"]]
+            resource = resources[self.test["inputfile"]]
 
         variables = {"resource": resource}
 
@@ -91,7 +89,11 @@ class YamlItem(pytest.Item):
         if "variables" in self.test:
             variables.update(self.test["variables"])
 
-        if "error" in self.test and self.test["error"] is True:
+        error = self.test.get("error", False)
+        if not isinstance(error, bool):
+            raise ValueError(f"error must be true or false, got {error!r}")
+
+        if error:
             # The engine raises plain Exception for most invalid expressions
             with pytest.raises(Exception):  # noqa: B017
                 evaluate(resource, expression, variables, model)
@@ -107,7 +109,13 @@ def compare(l1, l2):
     elif len(l1) == len(l2) == 1:
         e1 = l1[0]
         assert not isinstance(e1, FP_Type), f"evaluate() returned the internal {e1!r}"
-        e2 = evaluate({}, l2[0])[0] if isinstance(l2[0], str) else l2[0]
+        e2 = l2[0]
+        if isinstance(e2, str):
+            try:
+                e2 = evaluate({}, e2)[0]
+            except Exception:
+                # Expected strings that are not FHIRPath, e.g. 'é', compare as written
+                pass
         assert str(e1) == str(e2)
     else:
         raise AssertionError(f"{l1} != {l2}")
