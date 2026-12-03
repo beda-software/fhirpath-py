@@ -226,10 +226,10 @@ class FP_Quantity(FP_Type):
             else:
                 if self.unit != other.unit:
                     converted = FP_Quantity.conv_unit_to(self.unit, self.value, other.unit)
-                    reverse_converted = FP_Quantity.conv_unit_to(
-                        converted.unit, converted.value, self.unit
-                    )
                     if converted is not None:
+                        reverse_converted = FP_Quantity.conv_unit_to(
+                            converted.unit, converted.value, self.unit
+                        )
                         return (
                             self.value == reverse_converted.value
                             and self.unit == reverse_converted.unit

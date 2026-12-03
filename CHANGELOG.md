@@ -7,6 +7,7 @@
 - String functions raise on date/time values
 - Member access returns a primitive and its `_x` element as one item: count(), first()/last(), comparisons and
   output see one value; `.id`, `.extension`, `children()` and `descendants()` on it read the element
+- `=`, `!=` and `~` compare every item of a collection, not only the first; `~` ignores order
 
 - Keep date/time values typed so comparisons respect timezone offsets #102 @ruscoder
 - Add a Date type for date-only values #103 @ruscoder
@@ -18,6 +19,7 @@
 - Fix subtracting months from a year-only date #99 @ruscoder
 - Allow python-dateutil 3 and 4 #92 @itzzdev09
 - Add hasValue() and keep a primitive and its extensions as one item #91 @pradeeppeddineni
+- Compare every item of multi-item collections in =, != and ~ #87 @oldrobotdev
 
 ## 2.2.5
 

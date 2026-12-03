@@ -129,6 +129,55 @@ tests:
       expression: "Ops.coll.a.first() = 1"
       result: [true]
 
+    - desc: '** each pair must be equal'
+      expression: "(1 | 2) = (1 | 3)"
+      result: [false]
+
+    - desc: '** each pair must be equal'
+      expression: "('a' | 'b') = ('a' | 'c')"
+      result: [false]
+
+    - desc: '** all pairs equal'
+      expression: "(1 | 2) = (1 | 2)"
+      result: [true]
+
+    - desc: '** each pair must be equal (dates)'
+      expression: "(@2019-01-01 | @2019-01-02) = (@2019-01-01 | @2019-05-05)"
+      result: [false]
+
+    - desc: '** a pair compares to empty, other pairs are equal'
+      expression: "(@2019-01-02 | @2019-01-01) = (@2019-01-02 | @2019-01)"
+      result: []
+
+    - desc: '** a pair compares to empty, another pair is not equal'
+      expression: "(@2019-01-01 | @2019-01-02) = (@2019-01 | @2019-01-03)"
+      result: [false]
+
+    - desc: '** length mismatch (dates)'
+      expression: "@2019-01-01 = (@2019-01-01 | @2019-01-02)"
+      result: [false]
+
+    - desc: '** each pair must be equal (quantities)'
+      expression: "(1 'cm').combine(2 'cm') = (10 'mm').combine(30 'mm')"
+      result: [false]
+
+    - desc: '** a later pair with units that do not convert is not equal'
+      expression: "(1 'kg').combine(1 'kg') = (1 'kg').combine(1 year)"
+      result: [false]
+
+    - desc: '** a second item that has an extension is still compared'
+      inputfile: patient-name-extension.json
+      expression: "Patient.name = Patient.name.first()"
+      result: [false]
+
+    - desc: '** the _x element of a primitive is not a separate item'
+      expression: "Ops.strs = ('a' | 'b')"
+      result: [true]
+
+    - desc: '** the _x element of a primitive is not a separate item'
+      expression: "Ops.strs = ('a' | 'c')"
+      result: [false]
+
   # If one or both of the operands is the empty collection, this operation returns
   # an empty collection.
 
@@ -362,6 +411,18 @@ tests:
       expression: "1.001 ~ 01.0012"
       result: [true]
 
+    - desc: '** quantities with units that do not convert are not equivalent'
+      expression: "(1 'kg').combine(2 'kg') ~ (1 'kg').combine(3 'g')"
+      result: [false]
+
+    - desc: '** quantities match in any order, including units that do not convert'
+      expression: "(1 'kg').combine(1 'cm').combine(2 'kg') ~ (1 'kg').combine(2 'kg').combine(1 'cm')"
+      result: [true]
+
+    - desc: '** complex values with several list items match in any order'
+      expression: "Ops.listOfObjects ~ Ops.listOfObjectsReordered"
+      result: [true]
+
     - 'group: trailing zeros after decimal':
       - expression: 1.100 ~ 1.1
         result: [true]
@@ -470,6 +531,22 @@ tests:
   # Note that this implies that if the collections have a different number of
   # items to compare, the result will be false.
 
+    - desc: '** each item must be equivalent'
+      expression: "('a' | 'b') ~ ('a' | 'c')"
+      result: [false]
+
+    - desc: '** comparison is not order dependent'
+      expression: "(1 | 2) ~ (2 | 1)"
+      result: [true]
+
+    - desc: '** comparison is not order dependent (strings)'
+      expression: "('a' | 'B') ~ ('b' | 'A')"
+      result: [true]
+
+    - desc: '** length mismatch'
+      expression: "'a' ~ ('a' | 'b')"
+      result: [false]
+
     - desc: '* For complex types, equivalence requires all child properties to be equivalent, recursively.'
       expression: "Ops.complex ~ Ops.complexsimilar"
       result: [true]
@@ -551,6 +628,27 @@ tests:
     - desc: '** propagate empty coll'
       expression: "true != Ops.unexists"
       result: []
+
+    - desc: '** each pair must be equal'
+      expression: "(1 | 2) != (1 | 3)"
+      result: [true]
+
+    - desc: '** all pairs equal'
+      expression: "(1 | 2) != (1 | 2)"
+      result: [false]
+
+    - desc: '** a pair compares to empty, other pairs are equal'
+      expression: "(@2019-01-02 | @2019-01-01) != (@2019-01-02 | @2019-01)"
+      result: []
+
+    - desc: '** a second item that has an extension is still compared'
+      inputfile: patient-name-extension.json
+      expression: "Patient.name != Patient.name.first()"
+      result: [true]
+
+    - desc: '** the _x element of a primitive is not a separate item'
+      expression: "Ops.strs != ('a' | 'b')"
+      result: [false]
 
     - 'group: Dates & Times':
       - desc:  'DateTime literal compared with DateTime'
@@ -699,6 +797,14 @@ tests:
       expression: "Ops.unexists !~ Ops.unexists"
       result: [false]
 
+    - desc: '** comparison is not order dependent'
+      expression: "(1 | 2) !~ (2 | 1)"
+      result: [false]
+
+    - desc: '** each item must be equivalent'
+      expression: "('a' | 'b') !~ ('a' | 'c')"
+      result: [true]
+
   # If both operands are collections with a single item:
 
   # For primitives
@@ -718,12 +824,32 @@ tests:
 
 subject:
   resourceType: Ops
+  listOfObjects:
+    extension:
+      - url: a
+        valueString: x
+      - url: b
+        valueString: y
+  listOfObjectsReordered:
+    extension:
+      - url: b
+        valueString: y
+      - url: a
+        valueString: x
   date1: "2018-02"
   time1: "12:34:45"
   str1: string1
   str2: string2
   int1: 1
   int2: 2
+  strs:
+    - a
+    - b
+  _strs:
+    - null
+    - extension:
+        - url: http://example.org/x
+          valueString: x
   coll:
     - a: 1
     - a: 2

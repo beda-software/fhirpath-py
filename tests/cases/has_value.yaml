@@ -22,6 +22,10 @@ tests:
       result:
         - true
 
+    - desc: '** primitive with only an extension is left out of the output'
+      expression: Functions.attrExtOnly
+      result: []
+
     - desc: '** false boolean has a value'
       expression: Functions.attrFalse.hasValue()
       result:
