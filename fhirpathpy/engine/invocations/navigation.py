@@ -13,6 +13,9 @@ def create_reduce_children(ctx, exclude_primitive_extensions):
         data = util.get_data(res)
         res = create_node(res)
 
+        if not isinstance(data, abc.Mapping | list) and isinstance(res._data, abc.Mapping):
+            data = res._data
+
         if isinstance(data, list):
             data = dict((i, data[i]) for i in range(0, len(data)))
 
