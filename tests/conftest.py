@@ -89,7 +89,11 @@ class YamlItem(pytest.Item):
         if "variables" in self.test:
             variables.update(self.test["variables"])
 
-        if self.test.get("error") in (True, [True]):
+        error = self.test.get("error", False)
+        if not isinstance(error, bool):
+            raise ValueError(f"error must be true or false, got {error!r}")
+
+        if error:
             # The engine raises plain Exception for most invalid expressions
             with pytest.raises(Exception):  # noqa: B017
                 evaluate(resource, expression, variables, model)
