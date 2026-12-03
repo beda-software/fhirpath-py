@@ -8,6 +8,8 @@
 - Member access returns a primitive and its `_x` element as one item: count(), first()/last(), comparisons and
   output see one value; `.id`, `.extension`, `children()` and `descendants()` on it read the element
 - `=`, `!=` and `~` compare every item of a collection, not only the first; `~` ignores order
+- `where()` and `exists(criteria)` drop items whose criteria is a resource `false`
+- `not()` raises on more than one item instead of returning an empty collection
 
 - Keep date/time values typed so comparisons respect timezone offsets #102 @ruscoder
 - Add a Date type for date-only values #103 @ruscoder
@@ -20,6 +22,8 @@
 - Allow python-dateutil 3 and 4 #92 @itzzdev09
 - Add hasValue() and keep a primitive and its extensions as one item #91 @pradeeppeddineni
 - Compare every item of multi-item collections in =, != and ~ #87 @oldrobotdev
+- Run error test cases and make not() fail on multiple items #90 @pradeeppeddineni
+- Fix where() filtering for boolean fields #86 @vera-rubin
 
 ## 2.2.5
 
