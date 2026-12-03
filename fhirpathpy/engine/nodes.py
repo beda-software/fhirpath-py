@@ -883,8 +883,10 @@ class ResourceNode:
         if self.date_time is not None:
             return hash(self.date_time)
 
-        data = self.data if self.data is not None else self._data
-        data_hash = hash(json.dumps(data, sort_keys=True, default=str))
+        if self.data is None:
+            return hash(json.dumps(self._data, sort_keys=True, default=str))
+
+        data_hash = hash(json.dumps(self.data, sort_keys=True, default=str))
         path_hash = hash(self.path)
         return hash((data_hash, path_hash))
 

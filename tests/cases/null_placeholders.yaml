@@ -42,6 +42,18 @@ tests:
       result:
         - 1
 
+    - desc: '** union of equal placeholders from different paths'
+      expression: (Functions.nullsWithExt[0] | Functions.otherNulls).count()
+      result:
+        - 1
+
+    - desc: '** a placeholder is not equivalent to a decimal'
+      expression:
+        - Functions.numsWithNull[0] ~ 1.5
+        - 1.5 ~ Functions.numsWithNull[0]
+      result:
+        - false
+
     - desc: '** aggregates over a placeholder are empty'
       expression:
         - Functions.numsWithNull.sum()
@@ -79,6 +91,10 @@ subject:
     - id: n1
     - null
     - id: n2
+  otherNulls:
+    - null
+  _otherNulls:
+    - id: n1
   numsWithNull:
     - null
     - 1

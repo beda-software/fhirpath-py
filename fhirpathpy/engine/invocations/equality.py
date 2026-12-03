@@ -115,6 +115,9 @@ def item_equivalence(ctx, x, y):
     if isinstance(a, str) and isinstance(b, str):
         return normalize_string(a) == normalize_string(b)
 
+    if a is None or b is None:
+        return a is None and b is None
+
     if isinstance(a, Decimal) or isinstance(b, Decimal):
         return is_equivalent(a, b)
 
