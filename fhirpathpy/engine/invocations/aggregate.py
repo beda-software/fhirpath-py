@@ -1,5 +1,4 @@
 from fhirpathpy.engine import util
-from fhirpathpy.engine.invocations.existence import count_fn
 from fhirpathpy.engine.invocations.math import div
 
 
@@ -15,31 +14,35 @@ def unwrap_values(x):
 
 
 def avg_fn(ctx, x):
-    if count_fn(ctx, x) == 0 or None in unwrap_values(x):
+    values = unwrap_values(x)
+    if len(values) == 0 or None in values:
         return []
 
-    return div(ctx, sum_fn(ctx, x), count_fn(ctx, x))
+    return div(ctx, sum(values), len(values))
 
 
 def sum_fn(ctx, x):
-    if None in unwrap_values(x):
+    values = unwrap_values(x)
+    if None in values:
         return []
 
-    return sum(unwrap_values(x))
+    return sum(values)
 
 
 def min_fn(ctx, x):
-    if count_fn(ctx, x) == 0 or None in unwrap_values(x):
+    values = unwrap_values(x)
+    if len(values) == 0 or None in values:
         return []
 
-    return min(unwrap_values(x))
+    return min(values)
 
 
 def max_fn(ctx, x):
-    if count_fn(ctx, x) == 0 or None in unwrap_values(x):
+    values = unwrap_values(x)
+    if len(values) == 0 or None in values:
         return []
 
-    return max(unwrap_values(x))
+    return max(values)
 
 
 def aggregate_macro(ctx, data, expr, initial_value=None):
