@@ -161,6 +161,10 @@ tests:
       expression: "(1 'cm').combine(2 'cm') = (10 'mm').combine(30 'mm')"
       result: [false]
 
+    - desc: '** a later pair with units that do not convert is not equal'
+      expression: "(1 'kg').combine(1 'kg') = (1 'kg').combine(1 year)"
+      result: [false]
+
     - desc: '** a second item that has an extension is still compared'
       inputfile: patient-name-extension.json
       expression: "Patient.name = Patient.name.first()"
@@ -405,6 +409,18 @@ tests:
         to the precision of the least precise operand.
         Trailing zeroes are ignored in  determining precision.
       expression: "1.001 ~ 01.0012"
+      result: [true]
+
+    - desc: '** quantities with units that do not convert are not equivalent'
+      expression: "(1 'kg').combine(2 'kg') ~ (1 'kg').combine(3 'g')"
+      result: [false]
+
+    - desc: '** quantities match in any order, including units that do not convert'
+      expression: "(1 'kg').combine(1 'cm').combine(2 'kg') ~ (1 'kg').combine(2 'kg').combine(1 'cm')"
+      result: [true]
+
+    - desc: '** complex values with several list items match in any order'
+      expression: "Ops.listOfObjects ~ Ops.listOfObjectsReordered"
       result: [true]
 
     - 'group: trailing zeros after decimal':
@@ -808,6 +824,18 @@ tests:
 
 subject:
   resourceType: Ops
+  listOfObjects:
+    extension:
+      - url: a
+        valueString: x
+      - url: b
+        valueString: y
+  listOfObjectsReordered:
+    extension:
+      - url: b
+        valueString: y
+      - url: a
+        valueString: x
   date1: "2018-02"
   time1: "12:34:45"
   str1: string1

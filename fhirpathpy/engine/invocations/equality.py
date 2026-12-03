@@ -105,7 +105,11 @@ def item_equivalence(ctx, x, y):
     a = util.get_data(x[0])
     b = util.get_data(y[0])
 
-    if type(a) in DATETIME_NODES_LIST or type(b) in DATETIME_NODES_LIST:
+    if (
+        type(a) in DATETIME_NODES_LIST
+        or type(b) in DATETIME_NODES_LIST
+        or are_date_time_values(x[0], y[0])
+    ):
         return datetime_equality(ctx, x, y)
 
     if isinstance(a, str) and isinstance(b, str):
@@ -122,6 +126,9 @@ def item_equivalence(ctx, x, y):
 
     if isinstance(a, abc.Mapping | list) and isinstance(b, abc.Mapping | list):
 
+        def sort_key(item):
+            return json.dumps(item, sort_keys=True, default=str)
+
         def deep_equal(a, b):
             if isinstance(a, abc.Mapping) and isinstance(b, abc.Mapping):
                 if a.keys() != b.keys():
@@ -129,7 +136,8 @@ def item_equivalence(ctx, x, y):
                 return all(deep_equal(a[key], b[key]) for key in a)
             elif isinstance(a, list) and isinstance(b, list):
                 return len(a) == len(b) and all(
-                    deep_equal(x, y) for x, y in zip(sorted(a), sorted(b), strict=True)
+                    deep_equal(x, y)
+                    for x, y in zip(sorted(a, key=sort_key), sorted(b, key=sort_key), strict=True)
                 )
             elif isinstance(a, str) and isinstance(b, str):
                 return normalize_string(a) == normalize_string(b)
