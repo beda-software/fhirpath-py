@@ -156,6 +156,28 @@ tests:
     result: []
     model: r4
 
+  - desc: '** Date literal is Date'
+    expression: '@2026-12-01 is Date'
+    result: [true]
+
+  - desc: '** year Date literal is System.Date'
+    expression: '@2026 is System.Date'
+    result: [true]
+
+  - desc: '** Date literal is not DateTime'
+    expression: '@2026-12-01 is DateTime'
+    result: [false]
+
+  - desc: '** today() is Date'
+    expression: today() is Date
+    result: [true]
+
+  - desc: '** FHIR date is not System.Date'
+    inputfile: patient-deceased-example.json
+    model: r4
+    expression: Patient.birthDate is Date
+    result: [false]
+
   - desc: '6.3.2. is(type : type specifier)'
   - desc: '** is(Quantity)'
     expression: 1 day.is(Quantity)
@@ -250,6 +272,21 @@ tests:
     model: 'r4'
     result:
       - true
+
+  - desc: 'type() and ofType() for Date'
+  - desc: '** Date plus hours stays a Date'
+    expression: (@2026-12-01 + 25 hours).type().name
+    result: ['Date']
+
+  - desc: '** FHIR date plus a day is a System.Date'
+    inputfile: patient-deceased-example.json
+    model: r4
+    expression: (Patient.birthDate + 1 day).type().name
+    result: ['Date']
+
+  - desc: '** ofType(Date) keeps only Date values'
+    expression: (@2026-12-01 | @2026-12-01T10:00).ofType(Date)
+    result: ['2026-12-01']
 
 subject:
   coll:

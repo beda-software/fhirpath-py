@@ -79,6 +79,72 @@ tests:
     expression: decstr.toDecimal()
     result: [101.99]
 
+  - 'group: toDate() : Date':
+      - expression: "'2015-02-04'.toDate()=@2015-02-04"
+        result: [true]
+
+      - expression: "'2015-02'.toDate()=@2015-02"
+        result: [true]
+
+      - expression: "'2015'.toDate()=@2015"
+        result: [true]
+
+      - description: "Date to Date returns same value"
+        expression: "@2015-02-04.toDate()=@2015-02-04"
+        result: [true]
+
+      - description: "DateTime to Date extracts date portion"
+        expression: "@2015-02-04T14:34:28.toDate()=@2015-02-04"
+        result: [true]
+
+      - description: "DateTime with a date that differs from the local time zone to Date"
+        expression: "@2015-02-04T14:34:28+10:00.toDate() = @2015-02-04"
+        result: [true]
+
+      - description: "DateTime with the same date in the local time zone to Date"
+        expression: "@2015-02-04T14:34:28Z.toDate() = @2015-02-04"
+        result: [true]
+
+      - description: "Year-month DateTime to Date preserves precision"
+        expression: "@2015-02.toDate()=@2015-02"
+        result: [true]
+
+      - description: "Invalid date string returns empty"
+        expression: "'not-a-date'.toDate()"
+        result: []
+
+      - description: "Time string cannot convert to Date"
+        expression: "'14:34:28'.toDate()"
+        result: []
+
+      - description: "Empty collection returns empty"
+        expression: "{}.toDate()"
+        result: []
+
+      - description: "toDate result is a Date type"
+        expression: "'2015-02-04'.toDate() is Date"
+        result: [true]
+
+      - desc: '** DateTime literal to Date drops the time'
+        expression: "@2026-12-01T10:00:00Z.toDate()"
+        result: ['2026-12-01']
+
+      - desc: '** DateTime string does not convert to Date'
+        expression: "'2026-12-01T10:00'.convertsToDate()"
+        result: [false]
+
+      - desc: '** FHIR date to Date is a System.Date'
+        inputfile: patient-deceased-example.json
+        model: r4
+        expression: Patient.birthDate.toDate() is Date
+        result: [true]
+
+      - desc: '** FHIR dateTime with a time does not convert to Date'
+        inputfile: patient-deceased-example.json
+        model: r4
+        expression: Patient.deceased.toDate()
+        result: []
+
   - 'group: toDateTime':
     - desc: equality
       expression: "datetime.toDateTime() = @2019-02-06T19:17-05:00"
@@ -87,6 +153,64 @@ tests:
     - desc: inequality
       expression: "datetime.toDateTime() = @2010-02-06T19:17-05:00"
       result: [false]
+
+    - desc: '** Date literal to DateTime is a DateTime'
+      expression: "@2026-12-01.toDateTime() is DateTime"
+      result: [true]
+
+    - expression: "'2015-02-04T14:34:28'.toDateTime()=@2015-02-04T14:34:28"
+      result: [ true ]
+
+    - expression: "'2015-02-04T14:34:28+10:00'.toDateTime()=@2015-02-04T14:34:28+10:00"
+      result: [ true ]
+
+    - expression: "'2015-02-04T14:34:28Z'.toDateTime()=@2015-02-04T14:34:28Z"
+      result: [ true ]
+
+    - expression: "'2015-02-04'.toDateTime()=@2015-02-04"
+      result: [ true ]
+
+    - expression: "'2015-02'.toDateTime()=@2015-02"
+      result: [ true ]
+
+    - expression: "'2015'.toDateTime()=@2015"
+      result: [ true ]
+
+    - description: "DateTime to DateTime returns same value"
+      expression: "@2015-02-04T14:34:28.toDateTime()=@2015-02-04T14:34:28"
+      result: [ true ]
+
+    - description: "DateTime with timezone to DateTime returns same value"
+      expression: "@2015-02-04T14:34:28+10:00.toDateTime()=@2015-02-04T14:34:28+10:00"
+      result: [ true ]
+
+    - description: "Date to DateTime preserves date value"
+      expression: "@2015-02-04.toDateTime()=@2015-02-04"
+      result: [ true ]
+
+    - description: "Year-month Date to DateTime"
+      expression: "@2015-02.toDateTime()=@2015-02"
+      result: [ true ]
+
+    - description: "Year-only Date to DateTime"
+      expression: "@2015.toDateTime()=@2015"
+      result: [ true ]
+
+    - description: "Invalid datetime string returns empty"
+      expression: "'not-a-datetime'.toDateTime()"
+      result: [ ]
+
+    - description: "Time string cannot convert to DateTime"
+      expression: "'14:34:28'.toDateTime()"
+      result: [ ]
+
+    - description: "Empty collection returns empty"
+      expression: "{}.toDateTime()"
+      result: [ ]
+
+    - description: "toDateTime result is a DateTime type"
+      expression: "'2015-02-04T14:34:28'.toDateTime() is DateTime"
+      result: [true]
 
   - 'group: toTime':
     - desc: equality
@@ -99,6 +223,53 @@ tests:
 
     - desc: inequality operator
       expression: "time.toTime() != @T18:15-05:00"
+      result: [true]
+
+    - expression: "'14:34:28'.toTime()=@T14:34:28"
+      result: [true]
+
+    - expression: "'14:34:28.123'.toTime()=@T14:34:28.123"
+      result: [true]
+
+    - expression: "'14:34'.toTime()=@T14:34"
+      result: [true]
+
+    - expression: "'14'.toTime()=@T14"
+      result: [true]
+
+    - expression: "'T14:34:28'.toTime()=@T14:34:28"
+      result: [true]
+
+    - description: "Time to Time returns same value"
+      expression: "@T14:34:28.toTime()=@T14:34:28"
+      result: [true]
+
+    - description: "Time with milliseconds to Time"
+      expression: "@T14:34:28.123.toTime()=@T14:34:28.123"
+      result: [true]
+
+    - description: "Hour-minute Time to Time"
+      expression: "@T14:34.toTime()=@T14:34"
+      result: [true]
+
+    - description: "Invalid time string returns empty"
+      expression: "'not-a-time'.toTime()"
+      result: []
+
+    - description: "Date string cannot convert to Time"
+      expression: "'2015-02-04'.toTime()"
+      result: []
+
+    - description: "DateTime string cannot convert to Time"
+      expression: "'2015-02-04T14:34:28'.toTime()"
+      result: []
+
+    - description: "Empty collection returns empty"
+      expression: "{}.toTime()"
+      result: []
+
+    - description: "toTime result is a Time type"
+      expression: "'14:34:28'.toTime() is Time"
       result: [true]
 
 
@@ -152,6 +323,33 @@ tests:
     result:
       - true
   - desc: '** string to Quantity'
+    expression: '''1 \''wk\''''.toQuantity(''days'')'
+    result: ['7 days']
+  - desc: '** string to Quantity'
+    expression: "'5   \\'mg\\''.toQuantity()"
+    result: ["5 'mg'"]
+  - desc: '** string to Quantity'
+    expression: "'-5 \\'mg\\''.toQuantity()"
+    result: ["-5 'mg'"]
+  - desc: '** string to Quantity'
+    expression: "'3years'.toQuantity()"
+    result: ['3 years']
+  - desc: '** boolean to Quantity'
+    expression: "true.toQuantity()"
+    result: ["1 '1'"]
+  - desc: '** boolean to Quantity'
+    expression: "false.toQuantity()"
+    result: ["0 '1'"]
+  - desc: '** number to Quantity'
+    expression: "(-5).toQuantity()"
+    result: ["-5 '1'"]
+  - desc: '** UCUM unit conversion'
+    expression: "1 'g'.toQuantity('mg')"
+    result: ["1000 'mg'"]
+  - desc: '** calendar duration conversion'
+    expression: "1 'a'.toQuantity('mo')"
+    result: ["12 'mo'"]
+  - desc: '** string to Quantity'
     inputfile: patient-example.json
     expression: "'1 \\'wk\\''.toQuantity('d') = 7 days"
     result:
@@ -177,6 +375,16 @@ tests:
     model: 'r4'
     result:
       - true
+  - desc: '** Duration to Quantity'
+    inputfile: medicationrequest-example.json
+    expression: MedicationRequest.dispenseRequest.expectedSupplyDuration.toQuantity()
+    model: 'r4'
+    result: ["3 'd'"]
+  - desc: '** FHIR Quantity to Quantity'
+    inputfile: observation-example.json
+    expression: Observation.value.toQuantity()
+    model: 'r4'
+    result: ["185 '[lb_av]'"]
   - desc: '** UCUM units'
     inputfile: patient-example.json
     expression: "'1 \\'cm\\''.toQuantity('mm').value = 10"

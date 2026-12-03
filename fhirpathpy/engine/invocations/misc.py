@@ -71,12 +71,12 @@ def to_quantity(ctx, coll, to_unit=None):
         v = util.val_data_converted(coll[0])
         quantity_regex_res = None
 
-        if isinstance(v, int | Decimal):
+        if isinstance(v, bool):
+            result = nodes.FP_Quantity(1 if v else 0, "'1'")
+        elif isinstance(v, int | Decimal):
             result = nodes.FP_Quantity(v, "'1'")
         elif isinstance(v, nodes.FP_Quantity):
             result = v
-        elif isinstance(v, bool):
-            result = nodes.FP_Quantity(1 if v else 0, "'1'")
         elif isinstance(v, str):
             quantity_regex_res = quantity_regex.match(v)
             if quantity_regex_res:
@@ -119,7 +119,7 @@ def to_string(ctx, coll):
     if len(coll) != 1:
         return []
 
-    value = util.get_data(coll[0])
+    value = util.get_text(util.get_data(coll[0]))
     return str(value)
 
 
@@ -135,7 +135,7 @@ def to_date_time(ctx, coll):
     if ln != 1:
         return []
 
-    value = util.get_data(coll[0])
+    value = util.get_text(util.get_data(coll[0]))
     dateTimeObject = nodes.FP_DateTime(value)
 
     if not dateTimeObject:
@@ -152,7 +152,7 @@ def to_time(ctx, coll):
     if ln != 1:
         return []
 
-    value = util.get_data(coll[0])
+    value = util.get_text(util.get_data(coll[0]))
     timeObject = nodes.FP_Time(value)
 
     if not timeObject:
@@ -170,12 +170,10 @@ def to_date(ctx, coll):
         return []
 
     value = util.get_data(coll[0])
-    dateObject = nodes.FP_DateTime(value)
-
-    if not dateObject:
-        return []
-
-    return util.get_data(dateObject)
+    if isinstance(value, nodes.FP_DateTime):
+        # Without timezone conversion, as in fhirpath.js.
+        value = value.asStr.split("T")[0]
+    return nodes.FP_Date(value) or []
 
 
 def create_converts_to_fn(to_function, _type):

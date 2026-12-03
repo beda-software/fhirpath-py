@@ -1,7 +1,6 @@
 from decimal import Decimal
 
 from fhirpathpy.engine import nodes, util
-from fhirpathpy.engine.invocations.equality import remove_duplicate_extension
 
 """
 Adds the math functions to the given FHIRPath engine.
@@ -43,10 +42,7 @@ def amp(ctx, x="", y=""):
     return x + y
 
 
-def minus(ctx, xs_, ys_):
-    xs = remove_duplicate_extension(xs_)
-    ys = remove_duplicate_extension(ys_)
-
+def minus(ctx, xs, ys):
     if len(xs) != 1 or len(ys) != 1:
         raise Exception("Cannot " + str(xs) + " - " + str(ys))
 
@@ -92,10 +88,7 @@ def mod(ctx, x, y):
 
 # HACK: for only polymorphic function
 # Actually, "minus" is now also polymorphic
-def plus(ctx, xs_, ys_):
-    xs = remove_duplicate_extension(xs_)
-    ys = remove_duplicate_extension(ys_)
-
+def plus(ctx, xs, ys):
     if len(xs) != 1 or len(ys) != 1:
         raise Exception("Cannot " + str(xs) + " + " + str(ys))
 

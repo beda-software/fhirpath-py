@@ -1,0 +1,12 @@
+{
+  "resourceType": "Patient",
+  "birthDate": "1974-12-25",
+  "_birthDate": {
+    "id": "b1"
+  },
+  "name": [
+    {
+      "family": "Chalmers"
+    }
+  ]
+}

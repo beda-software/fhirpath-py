@@ -11,6 +11,14 @@ tests:
     result: ["2 'mo'"]
   - expression: "2 years"
     result: ["2 years"]
+  - expression: "1 day"
+    result: ["1 day"]
+  - expression: "1 'd'"
+    result: ["1 'd'"]
+  - expression: "5 'mg'"
+    result: ["5 'mg'"]
+  - expression: "2.50 'kg'"
+    result: ["2.50 'kg'"]
   - expression: "(2 years).value" # test of internal structure, not FHIRPath
     result: [2]
   - expression: "@2019"
@@ -19,6 +27,16 @@ tests:
     result: [true]
   - expression: "@2019-02-03T02:00Z = @2019-02-02T21:00-04:00"
     result: [false]
+  - expression: "@2019-01"
+    result: ["2019-01"]
+  - expression: "@2019-12-31"
+    result: ["2019-12-31"]
+  - expression: "@2020-02-29"
+    result: ["2020-02-29"]
+  - expression: "@2024-01-31T23:59:60+14:00"
+    result: ["2024-01-31T23:59:60+14:00"]
+  - expression: "@T14:30:00"
+    result: ["14:30:00"]
   - expression: '-7'
     result: [-7]
   - expression: '-7.3'

@@ -1,3 +1,4 @@
+import contextlib
 import copy
 import json
 import math
@@ -5,13 +6,15 @@ import re
 from collections import abc
 from datetime import datetime, timedelta, timezone
 from decimal import ROUND_HALF_UP, ROUND_UP, Decimal
+from functools import cached_property
 
-from dateutil import parser, tz
+from dateutil import parser
 from dateutil.relativedelta import relativedelta
 
 timeRE = (
     r"^T?([0-9]{2})(?::([0-9]{2}))?(?::([0-9]{2}))?(?:\.([0-9]+))?(Z|(\+|-)[0-9]{2}(:[0-9]{2})?)?$"
 )
+dateRE = r"^[0-9]{4}(?:-[0-9]{2}(?:-[0-9]{2})?)?$"
 dateTimeRE = r"^(?P<year>[0-9]{4})(?:-(?P<month>[0-9]{2})(?:-(?P<day>[0-9]{2}))?)?(?:T(?P<hour>[0-9]{2})(?::(?P<minute>[0-9]{2}))?(?::(?P<second>[0-9]{2}))?(?:\.(?P<millisecond>[0-9]+))?(?P<timezone>Z|(\+|-)[0-9]{2}:[0-9]{2})?)?$"
 
 
@@ -303,6 +306,35 @@ class FP_TimeBase(FP_Type):
         {"key": "second", "value": 1},
         {"key": "tz", "value": (60 * 60)},
     ]
+    unit_milliseconds = {"hour": 3_600_000, "minute": 60_000, "second": 1000, "millisecond": 1}
+    precision_milliseconds = {4: 3_600_000, 5: 60_000, 6: 1, 7: 1}
+    day_milliseconds = 86_400_000
+
+    def __eq__(self, other):
+        if isinstance(other, ResourceNode):
+            other = other.date_time
+        return isinstance(other, FP_TimeBase) and self.equals(other) is True
+
+    def __hash__(self):
+        return hash(self._getDateTimeInt())
+
+    def __repr__(self):
+        return self.asStr
+
+    def __lt__(self, other):
+        return self.compare(other) == -1
+
+    def __gt__(self, other):
+        return self.compare(other) == 1
+
+    def has_instant(self) -> bool:
+        """Tell whether the text names a real calendar instant, unlike 2026-02-30 or 10:61."""
+        try:
+            self._normalize_datetime(self._getMatchAsList())
+            self._getDateTimeInt()
+        except (ValueError, OverflowError):
+            return False
+        return True
 
     def _extractAsMatchList(self, matchData, matchGroupsIndices, is_date=True):
         result = []
@@ -342,7 +374,7 @@ class FP_TimeBase(FP_Type):
             2012-01 = 2011 returns false
             2012-01 ~ 2012 returns false
         """
-        if type(otherDateTime) is not type(self):
+        if not self._is_same_kind(otherDateTime):
             return False
 
         thisdt_list = self._getMatchAsList()
@@ -383,7 +415,12 @@ class FP_TimeBase(FP_Type):
 
             return None
 
-    def _normalize_datetime(self, dt_list):
+    def _normalize_datetime(self, dt_list, in_local_time: bool = False):
+        """Split a value into components, moving its offset to UTC, or to server local time if asked.
+
+        Server local time is how fhirpath.js reads values without an offset.
+        """
+
         def to_str(number):
             return "0" + str(number) if 0 < number < 10 else str(number)
 
@@ -401,6 +438,8 @@ class FP_TimeBase(FP_Type):
             tz_hours, tz_minutes = map(int, timezone_str[1:].split(":"))
             tz_delta = timedelta(hours=tz_hours, minutes=tz_minutes)
             dt = dt - tz_delta if timezone_str.startswith("+") else dt + tz_delta
+        if in_local_time and timezone_str:
+            dt = dt.replace(tzinfo=timezone.utc).astimezone().replace(tzinfo=None)
 
         return [
             to_str(dt.year) if year is not None else None,
@@ -412,14 +451,16 @@ class FP_TimeBase(FP_Type):
         ]
 
     def compare(self, otherDateTime):
-        if type(otherDateTime) is not type(self):
-            raise TypeError
+        if not self._is_same_kind(otherDateTime):
+            type_name = "Time" if isinstance(self, FP_Time) else "DateTime"
+            raise TypeError(f"Invalid comparison of a {type_name} with something else")
 
         thisDateTimeList = self._getMatchAsList()
         otherDateTimeList = otherDateTime._getMatchAsList()
 
-        normalized_thisdt_list = self._normalize_datetime(thisDateTimeList)
-        normalized_otherdt_list = self._normalize_datetime(otherDateTimeList)
+        mixes_offsets = self._has_offset() != otherDateTime._has_offset()
+        normalized_thisdt_list = self._normalize_datetime(thisDateTimeList, mixes_offsets)
+        normalized_otherdt_list = self._normalize_datetime(otherDateTimeList, mixes_offsets)
         indices_to_remove = [
             i
             for i in range(len(normalized_thisdt_list))
@@ -452,118 +493,84 @@ class FP_TimeBase(FP_Type):
             return 0
         return 1
 
+    def _is_same_kind(self, other):
+        """Date and DateTime values compare with each other, Time values only with Time."""
+        return isinstance(other, FP_TimeBase) and isinstance(other, FP_Time) == isinstance(
+            self, FP_Time
+        )
+
+    def _has_offset(self) -> bool:
+        dt_list = self._getMatchAsList()
+        return len(dt_list) > 7 and dt_list[7] is not None
+
     def plus(self, time_quantity):
-        value = int(time_quantity.value)
         time_unit = FP_Quantity._arithmetic_duration_units.get(time_quantity.unit)
         if time_unit is None:
             valid_units = ", ".join(FP_Quantity._arithmetic_duration_units.keys())
             raise ValueError(
                 f"For date/time arithmetic, the unit of the quantity must be one of the following time-based units: {valid_units}"
             )
+
+        is_fractional_unit = time_unit in ["second", "millisecond"]
+        value = time_quantity.value if is_fractional_unit else int(time_quantity.value)
         dt_list = self._getMatchAsList()
         if isinstance(self, FP_DateTime):
-            precision = self._calculatePrecision(dt_list)
+            precision = self._calculateDateTimePrecision(dt_list)
+            offset = dt_list[7]
             date_obj = self._convertDatetime(dt_list)
+            if offset is not None:
+                date_obj = date_obj.replace(tzinfo=datetime.strptime(offset, "%z").tzinfo)
+                if time_unit in ["year", "month", "week", "day"]:
+                    # Calendar units count in server local time, as in fhirpath.js, so a
+                    # day keeps the local wall-clock time across a DST change. Out of the
+                    # local datetime range, they count in the input's own offset.
+                    with contextlib.suppress(OverflowError, ValueError):
+                        date_obj = date_obj.astimezone().replace(tzinfo=None)
             if time_unit == "year":
                 result = date_obj + relativedelta(years=value)
-            if time_unit == "month":
+            elif time_unit == "month" and precision == 1:
+                result = date_obj + relativedelta(years=int(value / 12))
+            elif time_unit == "month":
                 result = date_obj + relativedelta(months=value)
-            if time_unit in ["day", "week"]:
-                if time_unit == "week":
-                    value *= 7
-                if precision == 1:
-                    years = math.floor(value / 365) if value >= 0 else math.ceil(value / 365)
-                    result = date_obj + relativedelta(years=years)
-                elif precision == 2:
-                    months = math.floor(value / 30) if value >= 0 else math.ceil(value / 30)
-                    result = date_obj + relativedelta(months=months)
-                else:
-                    result = date_obj + relativedelta(days=value)
-            if time_unit in ["hour"]:
-                if precision == 2:
-                    months = (
-                        math.floor(value / (24 * 30))
-                        if value >= 0
-                        else math.ceil(value / (24 * 30))
-                    )
-                    result = date_obj + relativedelta(months=months)
-                if precision == 3:
-                    days = math.floor(value / 24) if value >= 0 else math.ceil(value / 24)
-                    result = date_obj + relativedelta(days=days)
-                if precision == 7:
-                    result = date_obj + timedelta(hours=value)
-            if time_unit in ["minute", "second", "millisecond"]:
-                if precision == 4:
-                    if time_unit == "minute":
-                        hours = math.floor(value / 60) if value >= 0 else math.ceil(value / 60)
-                        result = date_obj + relativedelta(hours=hours)
-                    if time_unit == "second":
-                        hours = (
-                            math.floor(value / (60 * 60))
-                            if value >= 0
-                            else math.ceil(value / (60 * 60))
-                        )
-                        result = date_obj + relativedelta(hours=hours)
-                    if time_unit == "millisecond":
-                        hours = (
-                            math.floor(value / (60 * 60 * 1000))
-                            if value >= 0
-                            else math.ceil(value / (60 * 60 * 1000))
-                        )
-                        result = date_obj + relativedelta(hours=hours)
-                if precision == 5:
-                    if time_unit == "minute":
-                        minutes = math.floor(value) if value >= 0 else math.ceil(value)
-                        result = date_obj + relativedelta(minutes=minutes)
-                    if time_unit == "second":
-                        minutes = math.floor(value / 60) if value >= 0 else math.ceil(value / 60)
-                        result = date_obj + relativedelta(minutes=minutes)
-                    if time_unit == "millisecond":
-                        minutes = (
-                            math.floor(value / (60 * 1000))
-                            if value >= 0
-                            else math.ceil(value / (60 * 1000))
-                        )
-                        result = date_obj + relativedelta(minutes=minutes)
-                if precision == 7:
-                    if time_unit == "minute":
-                        result = date_obj + timedelta(minutes=value)
-                    if time_unit == "second":
-                        result = date_obj + timedelta(seconds=value)
-                    if time_unit == "millisecond":
-                        result = date_obj + timedelta(milliseconds=value)
-            return self._extractDateByPrecision(result, precision)
+            elif time_unit == "week":
+                result = self._add_days(date_obj, value * 7, precision)
+            elif time_unit == "day":
+                result = self._add_days(date_obj, value, precision)
+            elif precision < 4:
+                days = int(value * self.unit_milliseconds[time_unit] / self.day_milliseconds)
+                result = self._add_days(date_obj, days, precision)
+            else:
+                result = date_obj + self._get_truncated_delta(value, time_unit, precision)
+            if offset is None:
+                return type(self)(self._extractDateByPrecision(result, precision))
+
+            return FP_DateTime.build_in_local_timezone(result, precision)
         if isinstance(self, FP_Time):
+            if time_unit not in self.unit_milliseconds:
+                raise ValueError(
+                    "For time arithmetic, the unit of the quantity must be one of: hours, minutes, seconds, milliseconds"
+                )
             precision = self._calculateTimePrecision(dt_list)
-            date_obj = self._convertTime(dt_list)
-            if precision == 2:
-                if time_unit == "hour":
-                    result = date_obj + relativedelta(minutes=value * 60)
-                if time_unit == "minute":
-                    result = date_obj + relativedelta(minutes=value)
-                if time_unit == "second":
-                    minutes = math.floor(value / 60) if value >= 0 else math.ceil(value / 60)
-                    result = date_obj + relativedelta(minutes=minutes)
-                if time_unit == "millisecond":
-                    minutes = (
-                        math.floor(value / (60 * 1000))
-                        if value >= 0
-                        else math.ceil(value / (60 * 1000))
-                    )
-                    result = date_obj + relativedelta(minutes=minutes)
-            if precision in [3, 4]:
-                if time_unit == "hour":
-                    result = date_obj + relativedelta(minutes=value * 60)
-                if time_unit == "minute":
-                    result = date_obj + relativedelta(minutes=value)
-                if time_unit == "second":
-                    milliseconds = float(str(time_quantity).split()[0]) * 1000
-                    result = date_obj + relativedelta(microseconds=milliseconds * 1000)
-                if time_unit == "millisecond":
-                    result = date_obj + relativedelta(microseconds=value * 1000)
-            return (
-                self._extractTimeByPrecision(result, precision if precision < 3 else 4) + dt_list[4]
-            )
+            # Time precisions 1-4 (hour to millisecond) match DateTime precisions 4-7.
+            delta = self._get_truncated_delta(value, time_unit, precision + 3)
+            result = self._convertTime(dt_list) + delta % timedelta(days=1)
+            return FP_Time(self._extractTimeByPrecision(result, precision) + (dt_list[4] or ""))
+
+    def _get_truncated_delta(self, value, time_unit, precision):
+        """Drop the part of the duration finer than the input's precision, rounding toward zero."""
+        step = self.precision_milliseconds[precision]
+        milliseconds = int(value * self.unit_milliseconds[time_unit] / step) * step
+        return timedelta(milliseconds=milliseconds)
+
+    def _add_days(self, date_obj, days, precision):
+        """Add whole days, truncated toward zero to years or months when the input has no day."""
+        if precision == 1:
+            years = math.floor(days / 365) if days >= 0 else math.ceil(days / 365)
+            return date_obj + relativedelta(years=years)
+        if precision == 2:
+            months = math.floor(days / 30) if days >= 0 else math.ceil(days / 30)
+            return date_obj + relativedelta(months=months)
+        return date_obj + relativedelta(days=days)
 
     @staticmethod
     def check_string(cls, str_val):
@@ -626,11 +633,14 @@ class FP_Time(FP_TimeBase):
                 "%H:%M%z",
                 "%H:%M",
                 "%H%z",
+                "%H",
             ]
 
+            # strptime's %f takes at most six fraction digits.
+            time_str = re.sub(r"(\.\d{6})\d+", r"\1", self.asStr)
             for fmt in formats:
                 try:
-                    parsed_datetime = datetime.strptime(self.asStr, fmt)
+                    parsed_datetime = datetime.strptime(time_str, fmt)
                     if parsed_datetime.tzinfo:
                         parsed_datetime = parsed_datetime.astimezone(timezone.utc)
                     self._pyTimeObject = parsed_datetime.time()
@@ -639,18 +649,13 @@ class FP_Time(FP_TimeBase):
                     continue
 
     def __str__(self):
-        if self._pyTimeObject:
+        is_hour_only = len(self.asStr) == 2
+        if self._pyTimeObject and not is_hour_only:
             time_str = self._pyTimeObject.isoformat()
             if "." in time_str:
                 time_str = time_str[: time_str.index(".") + 4]
             return time_str
         return self.asStr
-
-    __hash__ = None
-
-    def __eq__(self, other):
-        if isinstance(other, str):
-            return self.getTimeMatchStr()
 
     def getTimeMatchStr(self):
         return self._timeMatchStr
@@ -672,8 +677,10 @@ class FP_Time(FP_TimeBase):
         return None
 
     def _extractTimeByPrecision(self, date_obj, precision):
-        format = {1: "T%H", 2: "T%H:%M", 3: "T%H:%M:%S", 4: "T%H:%M:%S.%f"}
-        return date_obj.strftime(format.get(precision)) if precision in format else None
+        shown_precision = 4 if precision == 3 and date_obj.microsecond else precision
+        format = {1: "%H", 2: "%H:%M", 3: "%H:%M:%S", 4: "%H:%M:%S.%f"}
+        formatted_time = date_obj.strftime(format[shown_precision])
+        return formatted_time[:-3] if shown_precision == 4 else formatted_time
 
     def _calculateTimePrecision(self, dt_list):
         return sum(1 for i in dt_list[0:4] if i is not None)
@@ -729,18 +736,12 @@ class FP_DateTime(FP_TimeBase):
             return self.asStr
         if self.asStr and len(self.asStr) <= 4:
             return self.asStr
-        if self._getDateTimeObject():
-            iso_str = self._getDateTimeObject().isoformat()
+        if self._dateTimeObject:
+            iso_str = self._dateTimeObject.isoformat()
             if "." in iso_str:
                 iso_str = iso_str[: iso_str.index(".") + 4] + iso_str[iso_str.index(".") + 7 :]
             return iso_str
         return self.asStr
-
-    __hash__ = None
-
-    def __eq__(self, other):
-        if isinstance(other, str):
-            return self.getDateTimeMatchStr()
 
     def __deepcopy__(self, memo):
         return type(self)(copy.deepcopy(self.asStr, memo))
@@ -751,12 +752,16 @@ class FP_DateTime(FP_TimeBase):
     def _getMatchAsList(self):
         return self._dateTimeAsList
 
-    def _getDateTimeObject(self):
+    @cached_property
+    def _dateTimeObject(self) -> datetime | None:
         if self._dateTimeMatchData:
             if "Z" in self.asStr:
                 date_str = self.asStr.replace("Z", "+00:00")
             else:
                 date_str = self.asStr
+            if self._precision >= FP_DateTime.minPrecision:
+                with contextlib.suppress(ValueError):
+                    return datetime.fromisoformat(date_str)
             return parser.parse(date_str)
         return None
 
@@ -768,8 +773,7 @@ class FP_DateTime(FP_TimeBase):
             return None
 
         if self._precision >= FP_DateTime.minPrecision:
-            dateTimeObject = self._getDateTimeObject()
-            return dateTimeObject.timestamp()
+            return self._dateTimeObject.timestamp()
 
         integer_result = 0
         for prec in range(self._precision):
@@ -779,37 +783,61 @@ class FP_DateTime(FP_TimeBase):
 
         return integer_result
 
-    def _extractDateByPrecision(self, date_obj: datetime, precision):
-        if date_obj.tzinfo is None or date_obj.tzinfo.utcoffset(date_obj) is None:
-            date_obj = date_obj.replace(tzinfo=tz.tzutc())
-        format = {
-            1: "%Y",
-            2: "%Y-%m",
-            3: "%Y-%m-%d",
-            4: "%Y-%m-%dT%H",
-            5: "%Y-%m-%dT%H:%M",
-            6: "%Y-%m-%dT%H:%M:%S",
-            7: "%Y-%m-%dT%H:%M:%S",
-        }
-        formatted_date = date_obj.strftime(format.get(precision, ""))
-        if precision == 7:
-            milliseconds = date_obj.strftime("%f")[:3]
-            tz_offset = date_obj.strftime("%z")
-            tz_formatted = tz_offset[:3] + ":" + tz_offset[3:]
-            formatted_date = f"{formatted_date}.{milliseconds}{tz_formatted}"
-        return formatted_date
+    def _calculateDateTimePrecision(self, dt_list):
+        return sum(part is not None for part in dt_list[:7])
+
+    @staticmethod
+    def build_in_local_timezone(value: datetime, precision: int) -> "FP_DateTime":
+        """Build a DateTime at the server's local offset, written as Z on a UTC server."""
+        local_value = FP_DateTime._convert_to_local_offset(value)
+        offset = local_value.isoformat()[-6:]
+        local_text = FP_DateTime._extractDateByPrecision(local_value, precision)
+        return FP_DateTime(local_text + ("Z" if offset == "+00:00" else offset))
+
+    @staticmethod
+    def _convert_to_local_offset(value: datetime) -> datetime:
+        """Convert to the local offset cut to whole minutes, as fhirpath.js does, or to UTC out of range.
+
+        Historical local offsets can have seconds, which the FHIRPath offset can't hold.
+        """
+        try:
+            local_offset = value.astimezone().utcoffset()
+            offset_minutes = int(local_offset.total_seconds() / 60)
+            return value.astimezone(timezone(timedelta(minutes=offset_minutes)))
+        except (OverflowError, ValueError):
+            return value.astimezone(timezone.utc)
+
+    @staticmethod
+    def _extractDateByPrecision(date_obj: datetime, precision):
+        shown_precision = 7 if precision == 6 and date_obj.microsecond else precision
+        # isoformat, unlike strftime("%Y") on glibc, pads years below 1000 to four digits.
+        time_specs = {4: "hours", 5: "minutes", 6: "seconds", 7: "milliseconds"}
+        date_lengths = {1: len("YYYY"), 2: len("YYYY-MM"), 3: len("YYYY-MM-DD")}
+        naive_date_obj = date_obj.replace(tzinfo=None)
+        if shown_precision in time_specs:
+            return naive_date_obj.isoformat(timespec=time_specs[shown_precision])
+        return naive_date_obj.date().isoformat()[: date_lengths[shown_precision]]
 
     def _convertDatetime(self, date_list):
-        n_date_list = self._normalize_datetime(date_list)
-        year = n_date_list[0] if n_date_list[0] is not None else "0"
-        month = n_date_list[1] if n_date_list[1] is not None else "01"
-        day = n_date_list[2] if n_date_list[2] is not None else "01"
-        hour = n_date_list[3] if n_date_list[3] is not None else "00"
-        minute = n_date_list[4] if n_date_list[4] is not None else "00"
-        second = n_date_list[5] if n_date_list[5] is not None else "00"
+        year = date_list[0]
+        month = date_list[1] if date_list[1] is not None else "01"
+        day = date_list[2] if date_list[2] is not None else "01"
+        hour = date_list[3] if date_list[3] is not None else "00"
+        minute = date_list[4] if date_list[4] is not None else "00"
+        second = date_list[5] if date_list[5] is not None else "00"
         millisecond = date_list[6] if date_list[6] is not None else "000"
         date_string = f"{year}-{month}-{day} {hour}:{minute}:{second}.{millisecond}"
         return datetime.strptime(date_string, "%Y-%m-%d %H:%M:%S.%f")
+
+
+class FP_Date(FP_DateTime):
+    """A date-only value (year, month or day precision), typed System.Date."""
+
+    def __new__(cls, dateStr):
+        if not isinstance(dateStr, str) or not re.match(dateRE, dateStr):
+            return None
+
+        return super().__new__(cls, dateStr)
 
 
 class ResourceNode:
@@ -840,11 +868,21 @@ class ResourceNode:
         self.index: int | None = index
 
     def __eq__(self, value):
+        if isinstance(value, FP_TimeBase):
+            return value == self
         if isinstance(value, ResourceNode):
+            if self.date_time is not None and value.date_time is not None:
+                # Unequal hashes skip the slow date/time comparison.
+                return self.data == value.data or (
+                    hash(self) == hash(value) and self.date_time == value.date_time
+                )
             return self.data == value.data
         return self.data == value
 
     def __hash__(self):
+        if self.date_time is not None:
+            return hash(self.date_time)
+
         data_hash = hash(json.dumps(self.data, sort_keys=True, default=str))
         path_hash = hash(self.path)
         return hash((data_hash, path_hash))
@@ -875,12 +913,25 @@ class ResourceNode:
             return data
         return ResourceNode(data, path, _data, propName, index)
 
+    @cached_property
+    def date_time(self) -> FP_TimeBase | None:
+        """The node as a typed value when its path is a date/time type and its text a real instant."""
+        cls = TypeInfo.type_to_class_with_check_string.get(self.path)
+        value = FP_TimeBase.check_string(cls, self.data) if cls else None
+        return value if value is not None and value.has_instant() else None
+
     def convert_data(self):
         data = self.data
-        cls = TypeInfo.type_to_class_with_check_string.get(self.path)
-        if cls:
-            data = FP_TimeBase.check_string(cls, data) or data
-        if isinstance(data, abc.Mapping) and data["system"] == "http://unitsofmeasure.org":
+        if self.path in TypeInfo.type_to_class_with_check_string:
+            data = self.date_time or data
+        elif (
+            isinstance(data, abc.Mapping)
+            and data.get("system") == "http://unitsofmeasure.org"
+            and isinstance(data.get("value"), int | float | Decimal)
+            and isinstance(data.get("code"), str)
+        ):
+            if "comparator" in data:
+                raise ValueError("Cannot convert a FHIR.Quantity that has a comparator")
             data = FP_Quantity(
                 data["value"],
                 FP_Quantity.timeUnitsToUCUM.get(data["code"], "'" + data["code"] + "'"),
@@ -894,8 +945,9 @@ class TypeInfo:
     FHIR = "FHIR"
 
     type_to_class_with_check_string = {
-        "date": FP_DateTime,
+        "date": FP_Date,
         "dateTime": FP_DateTime,
+        "instant": FP_DateTime,
         "time": FP_Time,
     }
 
@@ -934,6 +986,8 @@ class TypeInfo:
             name = "integer"
         elif isinstance(value, float) or isinstance(value, Decimal):
             name = "decimal"
+        elif isinstance(value, FP_Date):
+            name = "date"
         elif isinstance(value, FP_DateTime):
             name = "dateTime"
         elif isinstance(value, FP_Time):

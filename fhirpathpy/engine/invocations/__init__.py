@@ -16,12 +16,13 @@ from fhirpathpy.engine.invocations import (
     subsetting,
     types,
 )
-from fhirpathpy.engine.nodes import FP_DateTime, FP_Quantity, FP_Time
+from fhirpathpy.engine.nodes import FP_Date, FP_DateTime, FP_Quantity, FP_Time
 
 invocation_registry = {
     "empty": {"fn": existence.empty_fn},
     "not": {"fn": existence.not_fn},
     "exists": {"fn": existence.exists_macro, "arity": {0: [], 1: ["Expr"]}},
+    "hasValue": {"fn": existence.has_value_fn},
     "all": {"fn": existence.all_macro, "arity": {1: ["Expr"]}},
     "union": {"fn": combining.union_op, "arity": {1: ["AnyAtRoot"]}},
     "exclude": {"fn": combining.exclude_fn, "arity": {1: ["AnyAtRoot"]}},
@@ -134,7 +135,7 @@ invocation_registry = {
     "convertsToInteger": {"fn": misc.create_converts_to_fn(misc.to_integer, "int")},
     "convertsToDecimal": {"fn": misc.create_converts_to_fn(misc.to_decimal, Decimal)},
     "convertsToString": {"fn": misc.create_converts_to_fn(misc.to_string, "str")},
-    "convertsToDate": {"fn": misc.create_converts_to_fn(misc.to_date, FP_DateTime)},
+    "convertsToDate": {"fn": misc.create_converts_to_fn(misc.to_date, FP_Date)},
     "convertsToDateTime": {"fn": misc.create_converts_to_fn(misc.to_date_time, FP_DateTime)},
     "convertsToTime": {"fn": misc.create_converts_to_fn(misc.to_time, FP_Time)},
     "convertsToQuantity": {"fn": misc.create_converts_to_fn(misc.to_quantity, FP_Quantity)},

@@ -7,15 +7,12 @@ from fhirpathpy.engine import nodes, util
 """
 This file holds code to hande the FHIRPath Math functions.
 """
-DATETIME_NODES_LIST = (nodes.FP_DateTime, nodes.FP_Time)
+DATETIME_NODES_LIST = (nodes.FP_DateTime, nodes.FP_Date, nodes.FP_Time)
 
 
 def equality(ctx, x, y):
     if util.is_empty(x) or util.is_empty(y):
         return False
-
-    x = remove_duplicate_extension(x)
-    y = remove_duplicate_extension(y)
 
     if len(x) != len(y):
         return False
@@ -31,7 +28,11 @@ def equality(ctx, x, y):
 
 
 def item_equality(ctx, x, y):
-    if type(x[0]) in DATETIME_NODES_LIST or type(y[0]) in DATETIME_NODES_LIST:
+    if (
+        type(x[0]) in DATETIME_NODES_LIST
+        or type(y[0]) in DATETIME_NODES_LIST
+        or are_date_time_values(x[0], y[0])
+    ):
         return datetime_equality(ctx, x, y)
 
     a = util.parse_value(x[0])
@@ -45,6 +46,12 @@ def item_equality(ctx, x, y):
         return a.deep_equal(b)
 
     return a == b
+
+
+def are_date_time_values(x, y):
+    return isinstance(get_comparable_data(x), nodes.FP_TimeBase) and isinstance(
+        get_comparable_data(y), nodes.FP_TimeBase
+    )
 
 
 def normalize_string(s):
@@ -76,9 +83,6 @@ def equivalence(ctx, x, y):
 
     if util.is_empty(x) or util.is_empty(y):
         return False
-
-    x = remove_duplicate_extension(x)
-    y = remove_duplicate_extension(y)
 
     if len(x) != len(y):
         return False
@@ -140,17 +144,22 @@ def item_equivalence(ctx, x, y):
 
 
 def datetime_equality(ctx, x, y):
-    datetime_x = x[0]
-    datetime_y = y[0]
-    if datetime_x is None or datetime_y is None:
+    if len(x) != len(y):
+        return False
+    if x[0] is None or y[0] is None:
         return None
-    if type(datetime_x) not in DATETIME_NODES_LIST:
-        v_x = util.get_data(datetime_x)
-        datetime_x = nodes.FP_DateTime(v_x) or nodes.FP_Time(v_x)
-    if type(datetime_y) not in DATETIME_NODES_LIST:
-        v_y = util.get_data(datetime_y)
-        datetime_y = nodes.FP_DateTime(v_y) or nodes.FP_Time(v_y)
+    datetime_x = convert_to_date_time(x[0])
+    datetime_y = convert_to_date_time(y[0])
+    if datetime_x is None or datetime_y is None:
+        return False
     return datetime_x.equals(datetime_y)
+
+
+def convert_to_date_time(value):
+    data = get_comparable_data(value)
+    if isinstance(data, nodes.FP_TimeBase):
+        return data
+    return nodes.FP_DateTime(data) or nodes.FP_Time(data)
 
 
 def equal(ctx, a, b):
@@ -179,32 +188,9 @@ def check_length(value):
     if len(value) > 1:
         raise Exception(
             "Was expecting no more than one element but got "
-            + json.dumps(value)
+            + json.dumps(value, default=lambda item: str(util.get_data(item)))
             + ". Singleton was expected"
         )
-
-
-def remove_duplicate_extension(coll):
-    """
-    Member navigation returns the `_x` element of a primitive (its id and extensions)
-    as a separate node with the same propName as the value. Drop those nodes.
-    """
-
-    def is_element(item):
-        return isinstance(item, nodes.ResourceNode) and (
-            item.data is None or isinstance(item.data, abc.Mapping)
-        )
-
-    value_paths = {
-        item.propName
-        for item in coll
-        if isinstance(item, nodes.ResourceNode)
-        and item.propName is not None
-        and not is_element(item)
-    }
-    if not value_paths:
-        return coll
-    return [item for item in coll if not (is_element(item) and item.propName in value_paths)]
 
 
 def typecheck(a, b):
@@ -221,28 +207,26 @@ def typecheck(a, b):
     """
     rtn = None
 
-    a = remove_duplicate_extension(a)
-    b = remove_duplicate_extension(b)
-
     check_length(a)
     check_length(b)
 
-    a = util.get_data(a[0])
-    b = util.get_data(b[0])
+    a = get_comparable_data(a[0])
+    b = get_comparable_data(b[0])
 
     lClass = a.__class__
     rClass = b.__class__
 
     areNumbers = util.is_number(a) and util.is_number(b)
+    areDateTimes = isinstance(a, nodes.FP_DateTime) and isinstance(b, nodes.FP_DateTime)
 
-    if lClass != rClass and not areNumbers:
+    if lClass != rClass and not areNumbers and not areDateTimes:
         d = None
 
-        if lClass is str and (rClass in (nodes.FP_DateTime, nodes.FP_Time)):
+        if lClass is str and (rClass in DATETIME_NODES_LIST):
             d = nodes.FP_DateTime(a) or nodes.FP_Time(a)
             if d is not None:
                 rtn = [d, b]
-        elif rClass is str and (lClass in (nodes.FP_DateTime, nodes.FP_Time)):
+        elif rClass is str and (lClass in DATETIME_NODES_LIST):
             d = nodes.FP_DateTime(b) or nodes.FP_Time(b)
             if d is not None:
                 rtn = [a, d]
@@ -266,6 +250,13 @@ def typecheck(a, b):
     return [a, b]
 
 
+def get_comparable_data(value):
+    """Return a resource date, dateTime, instant or time as a typed value, other values as data."""
+    if isinstance(value, nodes.ResourceNode) and value.date_time is not None:
+        return value.date_time
+    return util.get_data(value)
+
+
 def lt(ctx, a, b):
     if len(a) == 0 or len(b) == 0:
         return []
@@ -277,11 +268,7 @@ def lt(ctx, a, b):
     b0 = vals[1]
 
     if isinstance(a0, nodes.FP_Type):
-        if (
-            isinstance(a0, nodes.FP_TimeBase)
-            and a0.compare(b0) is None
-            and a0._precision != b0._precision
-        ):
+        if isinstance(a0, nodes.FP_TimeBase) and a0.compare(b0) is None:
             return None
         return a0.compare(b0) == -1
 
@@ -299,11 +286,7 @@ def gt(ctx, a, b):
     b0 = vals[1]
 
     if isinstance(a0, nodes.FP_Type):
-        if (
-            isinstance(a0, nodes.FP_TimeBase)
-            and a0.compare(b0) is None
-            and a0._precision != b0._precision
-        ):
+        if isinstance(a0, nodes.FP_TimeBase) and a0.compare(b0) is None:
             return None
         return a0.compare(b0) == 1
 
@@ -321,11 +304,7 @@ def lte(ctx, a, b):
     b0 = vals[1]
 
     if isinstance(a0, nodes.FP_Type):
-        if (
-            isinstance(a0, nodes.FP_TimeBase)
-            and a0.compare(b0) is None
-            and a0._precision != b0._precision
-        ):
+        if isinstance(a0, nodes.FP_TimeBase) and a0.compare(b0) is None:
             return None
         return a0.compare(b0) <= 0
 
@@ -343,11 +322,7 @@ def gte(ctx, a, b):
     b0 = vals[1]
 
     if isinstance(a0, nodes.FP_Type):
-        if (
-            isinstance(a0, nodes.FP_TimeBase)
-            and a0.compare(b0) is None
-            and a0._precision != b0._precision
-        ):
+        if isinstance(a0, nodes.FP_TimeBase) and a0.compare(b0) is None:
             return None
         return a0.compare(b0) >= 0
 

@@ -1,4 +1,6 @@
 import json
+import re
+import time
 from collections.abc import Mapping
 from dataclasses import dataclass, fields
 from datetime import datetime, timezone
@@ -8,6 +10,8 @@ from unittest import mock
 import pytest
 
 from fhirpathpy import evaluate
+from fhirpathpy.engine.nodes import FP_DateTime, FP_Quantity
+from fhirpathpy.models import models
 
 
 @pytest.mark.parametrize(
@@ -206,17 +210,27 @@ def misc_functions_test(resource, path, expected):
     assert evaluate(resource, path) == expected
 
 
+@pytest.fixture
+def server_timezone(request, monkeypatch):
+    monkeypatch.setenv("TZ", getattr(request, "param", "UTC"))
+    time.tzset()
+    yield
+    monkeypatch.undo()
+    time.tzset()
+
+
+@pytest.mark.usefixtures("server_timezone")
 @pytest.mark.parametrize(
     ("expression", "expected_json"),
     [
-        ("now()", '["2020-08-20T17:52:15.123+00:00"]'),
-        ("now() + 1 year", '["2021-08-20T17:52:15.123+00:00"]'),
-        ("now() + 1 month", '["2020-09-20T17:52:15.123+00:00"]'),
-        ("now() + 1 day", '["2020-08-21T17:52:15.123+00:00"]'),
-        ("now() + 1 hour", '["2020-08-20T18:52:15.123+00:00"]'),
-        ("now() + 1 minute", '["2020-08-20T17:53:15.123+00:00"]'),
-        ("now() + 1 second", '["2020-08-20T17:52:16.123+00:00"]'),
-        ("now().toString()", '["2020-08-20T17:52:15.123+00:00"]'),
+        ("now()", '["2020-08-20T17:52:15.123Z"]'),
+        ("now() + 1 year", '["2021-08-20T17:52:15.123Z"]'),
+        ("now() + 1 month", '["2020-09-20T17:52:15.123Z"]'),
+        ("now() + 1 day", '["2020-08-21T17:52:15.123Z"]'),
+        ("now() + 1 hour", '["2020-08-20T18:52:15.123Z"]'),
+        ("now() + 1 minute", '["2020-08-20T17:53:15.123Z"]'),
+        ("now() + 1 second", '["2020-08-20T17:52:16.123Z"]'),
+        ("now().toString()", '["2020-08-20T17:52:15.123Z"]'),
         ("timeOfDay()", '["17:52:15.123"]'),
         ("today()", '["2020-08-20"]'),
         ("today() + 1 day", '["2020-08-21"]'),
@@ -230,6 +244,177 @@ def datetime_json_serialization_test(expression: str, expected_json: str):
         assert json.dumps(evaluate({}, expression)) == expected_json
 
 
+@pytest.mark.parametrize(
+    ("server_timezone", "expression", "expected"),
+    [
+        ("Asia/Tokyo", "@T14:30", ["14:30"]),
+        ("Asia/Tokyo", "@2026-12-01T12:30Z", ["2026-12-01T12:30Z"]),
+        ("Asia/Tokyo", "@2026-12-01T12:00:00Z + 30 minutes", ["2026-12-01T21:30:00+09:00"]),
+        ("Asia/Tokyo", "@2026-12-01T12:00:00 + 30 minutes", ["2026-12-01T12:30:00"]),
+        ("Asia/Tokyo", "@2026-12-01T12:00:00.000Z + 30 minutes", ["2026-12-01T21:30:00.000+09:00"]),
+        ("Asia/Tokyo", "@2026-12-01T12:00:00Z - 1.5 seconds", ["2026-12-01T20:59:58.500+09:00"]),
+        ("Asia/Tokyo", "@2026-12-01T12:00Z + 30 minutes", ["2026-12-01T21:30+09:00"]),
+        ("UTC", "@2026-12-01T12:00:00+02:00 + 1 hour", ["2026-12-01T11:00:00Z"]),
+        ("Europe/Berlin", "@2026-03-28T12:00:00+01:00 + 1 day", ["2026-03-29T12:00:00+02:00"]),
+        ("Europe/Berlin", "@2026-03-28T12:00:00+01:00 + 24 hours", ["2026-03-29T13:00:00+02:00"]),
+        ("Europe/Berlin", "@2026-03-28T12:00:00+01:00 + 1 month", ["2026-04-28T12:00:00+02:00"]),
+        ("Europe/Berlin", "@2026-10-24T12:00:00+02:00 + 1 day", ["2026-10-25T12:00:00+01:00"]),
+        ("Asia/Tokyo", "@1850-01-01T00:00:00Z + 1 hour", ["1850-01-01T10:18:00+09:18"]),
+        ("America/New_York", "@0001-01-01T00:00:00Z + 1 hour", ["0001-01-01T01:00:00Z"]),
+        ("America/New_York", "@0001-01-01T00:00:00Z + 1 day", ["0001-01-01T19:04:00-04:56"]),
+    ],
+    indirect=["server_timezone"],
+)
+def datetime_output_text_test(server_timezone, expression: str, expected: list):
+    assert json.dumps(evaluate({}, expression)) == json.dumps(expected)
+
+
+@pytest.mark.parametrize(
+    ("server_timezone", "expression", "expected"),
+    [
+        ("Asia/Tokyo", "@2026-12-03T01:58+09:00 > @2026-12-03", []),
+        ("Asia/Tokyo", "@2026-12-03T01:58+09:00 < @2026-12-03", []),
+        ("Asia/Tokyo", "@2026-12-02 < @2026-12-03T01:00+09:00", [True]),
+        ("Asia/Tokyo", "@2026-12-03T00:30 <= @2026-12-03T00Z", [True]),
+        ("America/New_York", "@2026-12-02T19 < @2026-12-03T00:00Z", []),
+        ("America/New_York", "@2026-12-02T19:00 > @2026-12-03T00:00:30Z", []),
+        ("America/New_York", "@2026-12-02T19:00:30 >= @2026-12-03T00:00Z", []),
+        ("UTC", "@2026-12-03T00:30 >= @2026-12-03T00Z", []),
+    ],
+    indirect=["server_timezone"],
+)
+def compare_mixed_offsets_test(server_timezone, expression: str, expected: list):
+    assert evaluate({}, expression) == expected
+
+
+def datetime_raw_output_test():
+    [result] = evaluate({}, "@2026-12-01 + 1 day", options={"returnRawData": True})
+    assert isinstance(result, FP_DateTime)
+
+
+def convert_quantity_output_to_text_test():
+    traced = []
+
+    [text] = evaluate(
+        {}, "(5 'mg').trace('dose')", options={"traceFn": lambda _, x: traced.extend(x)}
+    )
+    assert type(text) is str
+    assert isinstance(traced[0], FP_Quantity)
+
+    [raw] = evaluate({}, "5 'mg'", options={"returnRawData": True})
+    assert isinstance(raw, FP_Quantity)
+
+    dose = {"amount": FP_Quantity(5, "'mg'")}
+    assert evaluate({}, "%dose", {"dose": dose}) == [{"amount": "5 'mg'"}]
+
+
+@pytest.mark.parametrize(
+    ("expression", "message"),
+    [
+        ("(@2026-12-01 + 1 day) & 'x'", 'Expected string, but got: "2026-12-02"'),
+        ("(@2026-12-01 + 1 day).length()", 'Expected string, but got: "2026-12-02"'),
+        ("(@2026-12-01 + 1 day).encode('base64')", 'Expected string, but got: "2026-12-02"'),
+        ("(@2026-12-01 + 1 day).decode('base64')", 'Expected string, but got: "2026-12-02"'),
+        ("('a' | 'b').encode('base64')", 'Expected string, but got: ["a", "b"]'),
+        ("'abc'.substring(@2026-12-01 + 1 day)", 'Expected integer, but got: "2026-12-02"'),
+        ("(@2026-12-01 + 1 day) + 'x'", "Cannot [2026-12-02] + ['x']"),
+        ("(@T10:00 | @2026-01-01).max()", "Invalid comparison of a DateTime with something else"),
+    ],
+)
+def raise_readable_date_time_error_test(expression: str, message: str):
+    with pytest.raises(Exception, match=re.escape(message)):
+        evaluate({}, expression)
+
+
+@pytest.mark.parametrize(
+    ("expression", "expected"),
+    [
+        ("(@2026-12-01 + 1 day) in @2026-12-05", [False]),
+        ("'abc' in (@2026-12-01 + 1 day)", [False]),
+        ("((@2026-12-01T12:00Z + 0 hours) | @2026-12-01T14:00+02:00).count()", [1]),
+        ("((@2026-12-01T12:00Z + 0 hours) | (@2026-12-01T12:00:00Z + 0 hours)).count()", [2]),
+        ("((@2026-12-01 + 1 day) | @2026-12-03 | @2026-11-30).max()", ["2026-12-03"]),
+        ("(@T14:30 | @T09:15 | (@T10:00 + 1 hour)).min()", ["09:15"]),
+        ("(@2026-12 | @2026-12-05).max()", ["2026-12"]),
+        ("repeat(today()).count()", [1]),
+    ],
+)
+def datetime_collection_test(expression: str, expected: list):
+    assert evaluate({}, expression) == expected
+
+
+@pytest.mark.parametrize(
+    ("expression", "expected"),
+    [
+        ("today() in Patient.birthDate", [False]),
+        ("Patient.birthDate in (@1990-05-05 + 0 days)", [True]),
+    ],
+)
+def resource_date_membership_test(expression: str, expected: list):
+    patient = {"resourceType": "Patient", "birthDate": "1990-05-05"}
+    assert evaluate(patient, expression, {}, models["r4"]) == expected
+
+
+@pytest.mark.parametrize("server_timezone", ["Asia/Tokyo"], indirect=True)
+@pytest.mark.parametrize(
+    ("effective", "expected"),
+    [("2026-11-30T03:30:00Z", [True]), ("2026-11-30T02:30:00Z", [False])],
+)
+def now_comparison_with_resource_test(server_timezone, effective: str, expected: list):
+    observation = {"resourceType": "Observation", "effectiveDateTime": effective}
+    with mock.patch("fhirpathpy.engine.invocations.datetime.systemtime") as datetime_mock:
+        datetime_mock.now.return_value = datetime(2026, 12, 1, 12, 0)
+        result = evaluate(observation, "Observation.effective > now() - 1 day", {}, models["r4"])
+    assert result == expected
+
+
+@pytest.mark.parametrize(
+    ("expression", "expected"),
+    [
+        ("Observation.issued < Observation.effective", [True]),
+        ("Observation.issued + 1 hour < Observation.effective", [True]),
+        ("Observation.issued = Observation.component.value.first()", [True]),
+        ("Observation.component.value = Observation.issued", [False]),
+        ("Observation.component.value.max()", ["2026-12-02T10:00:00Z"]),
+        ("Observation.issued.combine(Observation.effective).max()", ["2026-12-01T11:30:00Z"]),
+    ],
+)
+def resource_datetime_comparison_test(expression: str, expected: list):
+    observation = {
+        "resourceType": "Observation",
+        "issued": "2026-12-01T12:00:00.000+02:00",
+        "effectiveDateTime": "2026-12-01T11:30:00Z",
+        "component": [
+            {"valueDateTime": "2026-12-01T10:00:00.000Z"},
+            {"valueDateTime": "2026-12-02T10:00:00Z"},
+        ],
+    }
+    assert evaluate(observation, expression, {}, models["r4"]) == expected
+
+
+@pytest.mark.usefixtures("server_timezone")
+@pytest.mark.parametrize(
+    "expression",
+    [
+        "(Observation.effective | Observation.issued).count()",
+        "Observation.component.value.distinct().count()",
+    ],
+)
+def keep_same_instant_at_other_precision_test(expression: str):
+    observation = {
+        "resourceType": "Observation",
+        "effectiveDateTime": "2026-12-01T10:00",
+        "issued": "2026-12-01T10:00:00Z",
+        "component": [
+            {"valueDateTime": "2026-12-01T10:00"},
+            {"valueDateTime": "2026-12-01T10:00:00Z"},
+            {"valueDateTime": "2026-12-01T10:00:00Z"},
+        ],
+    }
+    assert evaluate(observation, expression, {}, models["r4"]) == [2]
+
+
+@pytest.mark.usefixtures("server_timezone")
 def now_function_test():
     with mock.patch("fhirpathpy.engine.invocations.datetime.systemtime") as datetime_mock:
         datetime_mock.now.side_effect = [
@@ -240,8 +425,8 @@ def now_function_test():
         new_now_value = evaluate({}, "now()")
 
         assert old_now_value != new_now_value
-        assert old_now_value == ["2020-08-20T17:52:15.123+00:00"]
-        assert new_now_value == ["2020-08-20T17:52:16.123+00:00"]
+        assert old_now_value == ["2020-08-20T17:52:15.123Z"]
+        assert new_now_value == ["2020-08-20T17:52:16.123Z"]
 
 
 @pytest.mark.parametrize(

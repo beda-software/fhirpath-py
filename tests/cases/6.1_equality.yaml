@@ -209,6 +209,10 @@ tests:
         expression: '@2018 = @2019-02'
         result: [false]
 
+      - desc: 'Times with more than six fraction digits compare by their hours'
+        expression: '@T10:00:00.1234567 = @T11:00:00.1234567'
+        result: [false]
+
       - desc:  'DateTime literal compared with DateTime (month)'
         expression: '@2018-02 = @2018-02'
         result: [true]
@@ -344,6 +348,26 @@ tests:
         expression: '@T10:05:23-04:00 = @T14:04Z'
         result: [false]
 
+      - desc: 'Different hour-only times'
+        expression: '@T14 = @T15'
+        result: [false]
+
+      - desc: 'Time literal compared with different time'
+        expression: '@T16:04:23 = @T18:04:24'
+        result: [false]
+
+      - desc: 'Time literal (same time)'
+        expression: '@T14:04:23 = @T14:04:23'
+        result: [true]
+
+      - desc: 'Same time, different precision'
+        expression: '@T14:04:23 = @T14:04'
+        result: []
+
+      - desc: 'Different time and different precision'
+        expression: '@T14:05:23 = @T14:04'
+        result: [false]
+
       - desc: 'Time literal compared with same time in resource'
         expression: '@T12:34:45 = time1.toTime()'
         result: [true]
@@ -460,6 +484,14 @@ tests:
 
       - desc: 'Time literal, comparing timezone and Z (different time)'
         expression: '@T10:04:23-04:00 ~ @T14:04:24Z'
+        result: [false]
+
+      - desc: 'Time literal compared with same time'
+        expression: '@T18:04:23 ~ @T18:04:23'
+        result: [true]
+
+      - desc: 'Time literal compared with different time'
+        expression: '@T18:04:23 ~ @T18:04:24'
         result: [false]
 
       - desc: 'Time literal compared with same time in resource'
@@ -651,6 +683,14 @@ tests:
         expression: '@T10:04:23-04:00 != @T14:04:24Z'
         result: [true]
 
+      - desc: 'Time literal compared with same time'
+        expression: '@T18:04:23 != @T18:04:23'
+        result: [false]
+
+      - desc: 'Time literal compared with different time'
+        expression: '@T18:04:23 != @T18:04:24'
+        result: [true]
+
       - desc: 'Time literal compared with same time in resource'
         expression: '@T12:34:45 != time1.toTime()'
         result: [false]
@@ -711,6 +751,14 @@ tests:
 
       - desc: 'Time literal, comparing timezone and Z (different time)'
         expression: '@T10:04:23-04:00 !~ @T14:04:24Z'
+        result: [true]
+
+      - desc: 'Time literal compared with same time'
+        expression: '@T18:04:23 !~ @T18:04:23'
+        result: [false]
+
+      - desc: 'Time literal compared with different time'
+        expression: '@T18:04:23 !~ @T18:04:24'
         result: [true]
 
       - desc: 'Time literal compared with same time in resource'
