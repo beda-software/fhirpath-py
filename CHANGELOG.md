@@ -11,6 +11,8 @@
 - `where()` and `exists(criteria)` drop items whose criteria is a resource `false`
 - `not()` raises on more than one item instead of returning an empty collection
 
+**Changes**
+
 - Keep date/time values typed so comparisons respect timezone offsets #102 @ruscoder
 - Add a Date type for date-only values #103 @ruscoder
 - Return Quantity values as text from evaluate #105 @ruscoder
@@ -24,6 +26,7 @@
 - Compare every item of multi-item collections in =, != and ~ #87 @oldrobotdev
 - Run error test cases and make not() fail on multiple items #90 @pradeeppeddineni
 - Fix where() filtering for boolean fields #86 @vera-rubin
+- Keep non-boolean values such as `0`, `""` and `{}` in where() criteria #112 @ruscoder
 
 ## 2.2.5
 
