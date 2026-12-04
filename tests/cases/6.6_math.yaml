@@ -28,6 +28,18 @@ tests:
   - desc: '** Empty result multiplying empty collection (2)'
     expression: n4 * n1
     result: []
+  - desc: '** Can multiply a number by a quantity'
+    expression: 30 * 1 'min'
+    result: ["30 'min'"]
+  - desc: '** Can multiply a quantity by a number'
+    expression: 2 'mg' * 3
+    result: ["6 'mg'"]
+  - desc: '** Can add a multiplied quantity to a dateTime'
+    expression: "@2026-12-04T10:00:00Z + n1 * 1 'min' = @2026-12-04T10:02:00Z"
+    result: [true]
+  - desc: '** Error multiplying two quantities'
+    expression: 2 'm' * 3 'm'
+    error: true
 
 
   - desc: '6.6.2 division'
@@ -37,6 +49,15 @@ tests:
   - desc: '** Can divide two number literals'
     expression: 5/2
     result: [2.5]
+  - desc: '** Can divide a quantity by a number'
+    expression: 6 'mg' / 2
+    result: ["3 'mg'"]
+  - desc: '** Empty result dividing a quantity by zero'
+    expression: 6 'mg' / 0
+    result: []
+  - desc: '** Error dividing by a quantity'
+    expression: 6 / 2 'mg'
+    error: true
 
 
   - desc: '6.6.3 addition'

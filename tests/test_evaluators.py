@@ -361,6 +361,8 @@ def convert_quantity_output_to_text_test():
         ("'abc'.substring(@2026-12-01 + 1 day)", 'Expected integer, but got: "2026-12-02"'),
         ("(@2026-12-01 + 1 day) + 'x'", "Cannot [2026-12-02] + ['x']"),
         ("(@T10:00 | @2026-01-01).max()", "Invalid comparison of a DateTime with something else"),
+        ("7 'min' div 2", "Expected number, got: \"7 'min'\""),
+        ("(@2026 | @2027) * 2", 'Unexpected collection["2026", "2027"]'),
     ],
 )
 def raise_readable_date_time_error_test(expression: str, message: str):

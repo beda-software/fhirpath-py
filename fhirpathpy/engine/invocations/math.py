@@ -67,12 +67,22 @@ def minus(ctx, xs, ys):
 
 
 def mul(ctx, x, y):
+    if isinstance(x, nodes.FP_Quantity) and isinstance(y, nodes.FP_Quantity):
+        raise Exception("Cannot multiply " + str(x) + " by " + str(y))
+    if isinstance(x, nodes.FP_Quantity):
+        return nodes.FP_Quantity(x.value * y, x.unit)
+    if isinstance(y, nodes.FP_Quantity):
+        return nodes.FP_Quantity(x * y.value, y.unit)
     return x * y
 
 
 def div(ctx, x, y):
+    if isinstance(y, nodes.FP_Quantity):
+        raise Exception("Cannot divide " + str(x) + " by " + str(y))
     if y == 0:
         return []
+    if isinstance(x, nodes.FP_Quantity):
+        return nodes.FP_Quantity(x.value / y, x.unit)
     return x / y
 
 
