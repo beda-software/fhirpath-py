@@ -37,6 +37,15 @@ tests:
   - desc: '** Can add a multiplied quantity to a dateTime'
     expression: "@2026-12-04T10:00:00Z + n1 * 1 'min' = @2026-12-04T10:02:00Z"
     result: [true]
+  - desc: '** Can negate a quantity'
+    expression: -2 'mg'
+    result: ["-2 'mg'"]
+  - desc: '** Can negate a quantity in parentheses'
+    expression: -(2 'mg')
+    result: ["-2 'mg'"]
+  - desc: '** Unary plus keeps a quantity'
+    expression: +2 'mg'
+    result: ["2 'mg'"]
   - desc: '** Error multiplying two quantities'
     expression: 2 'm' * 3 'm'
     error: true

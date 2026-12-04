@@ -297,15 +297,22 @@ def polarity_expression(ctx, parentData, node):
     rtn = engine.do_eval(ctx, parentData, node["children"][0])
 
     if len(rtn) != 1:  # not yet in spec, but per Bryn Rhodes
-        raise Exception("Unary " + sign + " can only be applied to an individual number.")
+        raise Exception(
+            "Unary " + sign + " can only be applied to an individual number or Quantity."
+        )
 
-    if not util.is_number(rtn[0]):
-        raise Exception("Unary " + sign + " can only be applied to a number.")
+    value = util.get_data(util.val_data_converted(rtn[0]))
 
-    if sign == "-":
-        rtn[0] = -rtn[0]
+    if not util.is_number(value) and not isinstance(value, nodes.FP_Quantity):
+        raise Exception("Unary " + sign + " can only be applied to a number or Quantity.")
 
-    return rtn
+    if sign == "+":
+        return rtn
+
+    if isinstance(value, nodes.FP_Quantity):
+        return [nodes.FP_Quantity(-value.value, value.unit)]
+
+    return [-value]
 
 
 evaluators = {

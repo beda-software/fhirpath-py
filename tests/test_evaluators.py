@@ -652,6 +652,10 @@ def external_constant_fails_on_undefined_var_test():
         evaluate({}, "%var")
 
 
+def unary_minus_keeps_list_variable_test():
+    assert evaluate({}, "-%l + %l", {"l": [3]}) == [0]
+
+
 def user_invocation_table_test():
     user_invocation_table = {
         "pow": {
