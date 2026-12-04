@@ -49,6 +49,12 @@ tests:
         expression: QuestionnaireResponse.item[0].answer.value * 2 = 4 year and 2 * QuestionnaireResponse.item[0].answer.value = 4 year
         result:
           - true
+      - desc: A FHIR Quantity can be negated
+        inputfile: quantity-example.json
+        model: 'r4'
+        expression: -QuestionnaireResponse.item[0].answer.value ~ -2 'a'
+        result:
+          - true
       - desc: A FHIR Quantity can be divided by a number
         inputfile: quantity-example.json
         model: 'r4'
