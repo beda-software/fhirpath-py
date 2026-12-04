@@ -1,3 +1,10 @@
+## 3.0.2
+
+- Multiply a Quantity by a number and divide it by a number with `*` and `/`; a Quantity, date or resource operand
+  no longer crashes the error message of number and boolean operators #118
+- Negate a Quantity with unary `-`, also a number or Quantity read from resource data; unary minus no longer changes
+  a list-valued context variable #119
+
 ## 3.0.1
 
 - Type `model` and `options` of `evaluate` and `compile` as the exported `Model` and `Options` TypedDicts; `models`
