@@ -6,7 +6,7 @@ from fhirpathpy.engine.evaluators import evaluators
 from fhirpathpy.engine.invocations import (
     invocation_registry as base_invocation_registry,
 )
-from fhirpathpy.engine.nodes import TypeInfo
+from fhirpathpy.engine.nodes import FP_Quantity, TypeInfo
 
 
 def check_integer_param(val):
@@ -19,15 +19,22 @@ def check_integer_param(val):
 def check_number_param(val):
     data = util.get_data(val)
     if not isinstance(data, numbers.Number):
-        raise Exception("Expected number, got: " + json.dumps(data))
+        raise Exception("Expected number, got: " + util.format_error_value(data))
     return data
+
+
+def check_number_or_quantity_param(val):
+    data = util.get_data(util.val_data_converted(val))
+    if isinstance(data, FP_Quantity):
+        return data
+    return check_number_param(data)
 
 
 def check_boolean_param(val):
     data = util.get_data(val)
     if data is True or data is False:
         return data
-    raise Exception("Expected boolean, got: " + json.dumps(data))
+    raise Exception("Expected boolean, got: " + util.format_error_value(data))
 
 
 def check_string_param(val):
@@ -130,6 +137,7 @@ def type_specifier(ctx, parent_data, node):
 param_check_table = {
     "Integer": check_integer_param,
     "Number": check_number_param,
+    "NumberOrQuantity": check_number_or_quantity_param,
     "Boolean": check_boolean_param,
     "String": check_string_param,
 }
@@ -171,7 +179,10 @@ def make_param(ctx, parentData, node_type, param):
 
     if len(res) > 1:
         raise Exception(
-            "Unexpected collection" + json.dumps(res) + "; expected singleton of type " + node_type
+            "Unexpected collection"
+            + util.format_error_value([util.get_data(item) for item in res])
+            + "; expected singleton of type "
+            + node_type
         )
 
     if len(res) == 0 or util.get_data(res[0]) is None:
