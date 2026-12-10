@@ -3164,6 +3164,42 @@ tests:
         result:
           - '1974-01-01'
         model: r4
+      - desc: '** testPlusDate3'
+        inputfile: patient-example.json
+        expression: '@1973-12-25T00:00:00.000+10:00 + 7 days'
+        result:
+          - '1974-01-01T00:00:00.000+10:00'
+        model: r4
+      - desc: '** testPlusDate4'
+        inputfile: patient-example.json
+        expression: '@1973-12-25T00:00:00.000+10:00 + 7.7 days'
+        result:
+          - '1974-01-01T00:00:00.000+10:00'
+        model: r4
+      - desc: '** testPlusDate5'
+        inputfile: patient-example.json
+        expression: '@1973-12-25T00:00:00.000+10:00 + 1 second'
+        result:
+          - '1973-12-25T00:00:01.000+10:00'
+        model: r4
+      - desc: '** testPlusDate6'
+        inputfile: patient-example.json
+        expression: '@1973-12-25T00:00:00.000+10:00 + 10 millisecond'
+        result:
+          - '1973-12-25T00:00:00.010+10:00'
+        model: r4
+      - desc: '** testPlusDate7'
+        inputfile: patient-example.json
+        expression: '@1973-12-25T00:00:00.000+10:00 + 1 minute'
+        result:
+          - '1973-12-25T00:01:00.000+10:00'
+        model: r4
+      - desc: '** testPlusDate8'
+        inputfile: patient-example.json
+        expression: '@1973-12-25T00:00:00.000+10:00 + 1 hour'
+        result:
+          - '1973-12-25T01:00:00.000+10:00'
+        model: r4
       - desc: '** testPlusDate9'
         inputfile: patient-example.json
         expression: '@1973-12-25 + 1 day'
@@ -3199,6 +3235,37 @@ tests:
         expression: '@1973-12-25 + 1 ''wk'''
         result:
           - '1974-01-01'
+        model: r4
+      - desc: '** testPlusDate18'
+        inputfile: patient-example.json
+        expression: '@1973-12-25T00:00:00.000+10:00 + 1 ''s'''
+        result:
+          - '1973-12-25T00:00:01.000+10:00'
+        model: r4
+      - desc: '** testPlusDate19'
+        inputfile: patient-example.json
+        expression: '@1973-12-25T00:00:00.000+10:00 + 0.1 ''s'''
+        result:
+          - '1973-12-25T00:00:00.000+10:00'
+        model: r4
+        disable: true
+      - desc: '** testPlusDate20'
+        inputfile: patient-example.json
+        expression: '@1973-12-25T00:00:00.000+10:00 + 10 ''ms'''
+        result:
+          - '1973-12-25T00:00:00.010+10:00'
+        model: r4
+      - desc: '** testPlusDate21'
+        inputfile: patient-example.json
+        expression: '@1973-12-25T00:00:00.000+10:00 + 1 ''min'''
+        result:
+          - '1973-12-25T00:01:00.000+10:00'
+        model: r4
+      - desc: '** testPlusDate22'
+        inputfile: patient-example.json
+        expression: '@1973-12-25T00:00:00.000+10:00 + 1 ''h'''
+        result:
+          - '1973-12-25T01:00:00.000+10:00'
         model: r4
   - 'group: testConcatenate':
       - desc: '** testConcatenate1'

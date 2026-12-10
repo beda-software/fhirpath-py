@@ -518,14 +518,6 @@ class FP_TimeBase(FP_Type):
             precision = self._calculateDateTimePrecision(dt_list)
             offset = dt_list[7]
             date_obj = self._convertDatetime(dt_list)
-            if offset is not None:
-                date_obj = date_obj.replace(tzinfo=datetime.strptime(offset, "%z").tzinfo)
-                if time_unit in ["year", "month", "week", "day"]:
-                    # Calendar units count in server local time, as in fhirpath.js, so a
-                    # day keeps the local wall-clock time across a DST change. Out of the
-                    # local datetime range, they count in the input's own offset.
-                    with contextlib.suppress(OverflowError, ValueError):
-                        date_obj = date_obj.astimezone().replace(tzinfo=None)
             if time_unit == "year":
                 result = date_obj + relativedelta(years=value)
             elif time_unit == "month" and precision == 1:
@@ -541,10 +533,7 @@ class FP_TimeBase(FP_Type):
                 result = self._add_days(date_obj, days, precision)
             else:
                 result = date_obj + self._get_truncated_delta(value, time_unit, precision)
-            if offset is None:
-                return type(self)(self._extractDateByPrecision(result, precision))
-
-            return FP_DateTime.build_in_local_timezone(result, precision)
+            return type(self)(self._extractDateByPrecision(result, precision) + (offset or ""))
         if isinstance(self, FP_Time):
             if time_unit not in self.unit_milliseconds:
                 raise ValueError(
@@ -796,16 +785,10 @@ class FP_DateTime(FP_TimeBase):
 
     @staticmethod
     def _convert_to_local_offset(value: datetime) -> datetime:
-        """Convert to the local offset cut to whole minutes, as fhirpath.js does, or to UTC out of range.
-
-        Historical local offsets can have seconds, which the FHIRPath offset can't hold.
-        """
-        try:
-            local_offset = value.astimezone().utcoffset()
-            offset_minutes = int(local_offset.total_seconds() / 60)
-            return value.astimezone(timezone(timedelta(minutes=offset_minutes)))
-        except (OverflowError, ValueError):
-            return value.astimezone(timezone.utc)
+        """Convert to the local offset cut to whole minutes, as fhirpath.js does."""
+        local_offset = value.astimezone().utcoffset()
+        offset_minutes = int(local_offset.total_seconds() / 60)
+        return value.astimezone(timezone(timedelta(minutes=offset_minutes)))
 
     @staticmethod
     def _extractDateByPrecision(date_obj: datetime, precision):
