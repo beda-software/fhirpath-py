@@ -1,3 +1,14 @@
+## 3.0.3
+
+Fixes from #123; results change where they were wrong:
+
+- Add a quantity to a DateTime in the value's own offset and keep that offset, as the spec says; the result no
+  longer depends on the server's timezone (fhirpath.js uses server local time here) #124
+- `toString()` on a Boolean returns `'true'` / `'false'` instead of `'True'` / `'False'` #125
+- `''.startsWith('')` and `''.endsWith('')` return true #126
+- `is` and `as` bind tighter than `|` and comparisons, as the spec orders them: `x > y as dateTime` compares
+  instead of returning empty, `1 | 1 is Integer` is `[1, true]`, `1 > 2 is Boolean` raises #127
+
 ## 3.0.2
 
 - Multiply a Quantity by a number and divide it by a number with `*` and `/`; a Quantity, date or resource operand

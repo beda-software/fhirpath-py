@@ -16,7 +16,7 @@ from fhirpathpy.engine.util import (
 from fhirpathpy.parser import parse
 
 __title__ = "fhirpathpy"
-__version__ = "3.0.2"
+__version__ = "3.0.3"
 __author__ = "beda.software"
 __license__ = "MIT"
 __copyright__ = "Copyright 2026 beda.software"
