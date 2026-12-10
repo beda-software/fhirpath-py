@@ -114,6 +114,7 @@ def skip_fn(ctx, x, n):
 
 
 def of_type_fn(ctx, coll, tp):
+    nodes.TypeInfo.model = ctx.get("model")
     return [value for value in coll if nodes.TypeInfo.from_value(value).is_(tp)]
 
 
