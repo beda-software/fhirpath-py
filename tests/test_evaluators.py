@@ -278,26 +278,39 @@ def datetime_json_serialization_test(expression: str, expected_json: str):
         assert json.dumps(evaluate({}, expression)) == expected_json
 
 
+@pytest.mark.parametrize("server_timezone", ["America/New_York"], indirect=True)
+def now_plus_months_keeps_now_offset_test(server_timezone):
+    with mock.patch("fhirpathpy.engine.invocations.datetime.systemtime") as datetime_mock:
+        datetime_mock.now.return_value = datetime(
+            2020, 12, 20, 17, 52, 15, 123000, tzinfo=timezone.utc
+        )
+        assert json.dumps(evaluate({}, "now() + 6 months")) == '["2021-06-20T12:52:15.123-05:00"]'
+
+
 @pytest.mark.parametrize(
-    ("server_timezone", "expression", "expected"),
+    "server_timezone",
+    ["UTC", "Asia/Tokyo", "America/New_York", "Europe/Berlin"],
+    indirect=True,
+)
+@pytest.mark.parametrize(
+    ("expression", "expected"),
     [
-        ("Asia/Tokyo", "@T14:30", ["14:30"]),
-        ("Asia/Tokyo", "@2026-12-01T12:30Z", ["2026-12-01T12:30Z"]),
-        ("Asia/Tokyo", "@2026-12-01T12:00:00Z + 30 minutes", ["2026-12-01T21:30:00+09:00"]),
-        ("Asia/Tokyo", "@2026-12-01T12:00:00 + 30 minutes", ["2026-12-01T12:30:00"]),
-        ("Asia/Tokyo", "@2026-12-01T12:00:00.000Z + 30 minutes", ["2026-12-01T21:30:00.000+09:00"]),
-        ("Asia/Tokyo", "@2026-12-01T12:00:00Z - 1.5 seconds", ["2026-12-01T20:59:58.500+09:00"]),
-        ("Asia/Tokyo", "@2026-12-01T12:00Z + 30 minutes", ["2026-12-01T21:30+09:00"]),
-        ("UTC", "@2026-12-01T12:00:00+02:00 + 1 hour", ["2026-12-01T11:00:00Z"]),
-        ("Europe/Berlin", "@2026-03-28T12:00:00+01:00 + 1 day", ["2026-03-29T12:00:00+02:00"]),
-        ("Europe/Berlin", "@2026-03-28T12:00:00+01:00 + 24 hours", ["2026-03-29T13:00:00+02:00"]),
-        ("Europe/Berlin", "@2026-03-28T12:00:00+01:00 + 1 month", ["2026-04-28T12:00:00+02:00"]),
-        ("Europe/Berlin", "@2026-10-24T12:00:00+02:00 + 1 day", ["2026-10-25T12:00:00+01:00"]),
-        ("Asia/Tokyo", "@1850-01-01T00:00:00Z + 1 hour", ["1850-01-01T10:18:00+09:18"]),
-        ("America/New_York", "@0001-01-01T00:00:00Z + 1 hour", ["0001-01-01T01:00:00Z"]),
-        ("America/New_York", "@0001-01-01T00:00:00Z + 1 day", ["0001-01-01T19:04:00-04:56"]),
+        ("@T14:30", ["14:30"]),
+        ("@2026-12-01T12:30Z", ["2026-12-01T12:30Z"]),
+        ("@2026-12-01T12:00:00Z + 30 minutes", ["2026-12-01T12:30:00Z"]),
+        ("@2026-12-01T12:00:00+00:00 + 30 minutes", ["2026-12-01T12:30:00+00:00"]),
+        ("@2026-12-01T12:00:00 + 30 minutes", ["2026-12-01T12:30:00"]),
+        ("@2026-12-01T12:00:00.000Z + 30 minutes", ["2026-12-01T12:30:00.000Z"]),
+        ("@2026-12-01T12:00:00Z - 1.5 seconds", ["2026-12-01T11:59:58.500Z"]),
+        ("@2026-12-01T12:00Z + 30 minutes", ["2026-12-01T12:30Z"]),
+        ("@2026-12-01T12:00:00+02:00 + 1 hour", ["2026-12-01T13:00:00+02:00"]),
+        ("@2024-03-01T05:00:00+10:00 + 1 month", ["2024-04-01T05:00:00+10:00"]),
+        ("@2024-03-09T12:00:00-06:00 + 1 day", ["2024-03-10T12:00:00-06:00"]),
+        ("@2026-03-28T12:00:00+01:00 + 1 day", ["2026-03-29T12:00:00+01:00"]),
+        ("@2026-03-28T12:00:00+01:00 + 24 hours", ["2026-03-29T12:00:00+01:00"]),
+        ("@2026-10-24T12:00:00+02:00 - 1 week", ["2026-10-17T12:00:00+02:00"]),
+        ("@2026-10-24T12:00:00+02:00 + 1 year", ["2027-10-24T12:00:00+02:00"]),
     ],
-    indirect=["server_timezone"],
 )
 def datetime_output_text_test(server_timezone, expression: str, expected: list):
     assert json.dumps(evaluate({}, expression)) == json.dumps(expected)
