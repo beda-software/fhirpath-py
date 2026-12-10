@@ -458,6 +458,12 @@ def keep_same_instant_at_other_precision_test(expression: str):
     assert evaluate(observation, expression, {}, models["r4"]) == [2]
 
 
+def type_expression_binds_tighter_than_comparison_test():
+    observation = {"resourceType": "Observation", "effectiveDateTime": "2024-05-01"}
+    expression = "@2025-01-01 > Observation.effective as dateTime"
+    assert evaluate(observation, expression, {}, models["r4"]) == [True]
+
+
 @pytest.mark.usefixtures("server_timezone")
 def now_function_test():
     with mock.patch("fhirpathpy.engine.invocations.datetime.systemtime") as datetime_mock:

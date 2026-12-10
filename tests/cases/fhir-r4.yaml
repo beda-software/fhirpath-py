@@ -3484,13 +3484,12 @@ tests:
       - desc: '** testPrecedence3'
         inputfile: patient-example.json
         expression: 1 > 2 is Boolean
-        result:
-          - true
+        error: true
       - desc: '** testPrecedence4'
         inputfile: patient-example.json
-        expression: 1 | 1 is Integer
+        expression: (1 | 1 is Integer).count()
         result:
-          - true
+          - 2
   - 'group: testVariables':
       - desc: '** testVariables1'
         inputfile: patient-example.json
