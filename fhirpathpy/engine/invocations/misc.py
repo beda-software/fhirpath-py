@@ -120,6 +120,8 @@ def to_string(ctx, coll):
         return []
 
     value = util.get_text(util.get_data(coll[0]))
+    if isinstance(value, bool):
+        return "true" if value else "false"
     return str(value)
 
 
