@@ -1616,6 +1616,11 @@ tests:
         expression: '''12345''.startsWith('''') = true'
         result:
           - true
+      - desc: '** testStartsWith10'
+        inputfile: patient-example.json
+        expression: '''''.startsWith('''') = true'
+        result:
+          - true
   - 'group: testEndsWith':
       - desc: '** testEndsWith1'
         inputfile: patient-example.json

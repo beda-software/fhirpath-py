@@ -87,6 +87,8 @@ def math_functions_test(resource, path, expected):
         ({"a": "lorem ipsum"}, "a.substring(6, 2)", ["ip"]),
         ({"a": "lorem ipsum"}, "a.startsWith('lorem')", [True]),
         ({"a": "lorem ipsum"}, "a.endsWith('ipsum')", [True]),
+        ({}, "''.startsWith('')", [True]),
+        ({}, "''.endsWith('')", [True]),
         ({"a": "lorem ipsum"}, "a.contains('sum')", [True]),
         ({"a": "lorem ipsum"}, "a.replace('rem', 'l')", ["lol ipsum"]),
         ({"a": "lorem ipsum"}, "a.matches('l.+')", [True]),
