@@ -236,7 +236,10 @@ def existence_functions_test(resource, path, expected):
         ({"a": False}, "a.toInteger()", [0]),
         ({"a": True}, "a.toDecimal()", [1.0]),
         ({"a": False}, "a.toDecimal()", [0]),
-        ({"a": False}, "a.toString()", ["False"]),
+        ({"a": False}, "a.toString()", ["false"]),
+        ({"a": True}, "a.toString()", ["true"]),
+        ({}, "true.toString()", ["true"]),
+        ({}, "true.toString() = 'true'", [True]),
         ({"a": 101.99}, "a.toString()", ["101.99"]),
     ],
 )
