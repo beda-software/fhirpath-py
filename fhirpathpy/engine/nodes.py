@@ -5,7 +5,7 @@ import math
 import re
 from collections import abc
 from datetime import datetime, timedelta, timezone
-from decimal import ROUND_HALF_UP, ROUND_UP, Decimal
+from decimal import Decimal
 from functools import cached_property
 
 from dateutil import parser
@@ -162,9 +162,24 @@ class FP_Quantity(FP_Type):
     }
 
     _year_month_conversion_factor = {"'a'": 12, "'mo'": 1}
-    _m_cm_mm_conversion_factor = {"'m'": 1.0, "'cm'": 0.01, "'mm'": 0.001}
-    _lbs_kg_conversion_factor = {"'kg'": 1.0, "lbs": 0.453592, "'[lb_av]'": 0.453592}
-    _g_mg_conversion_factor = {"'g'": 1.0, "'mg'": 0.001}
+
+    # The units of each group can be converted into each other. The first one is the base unit.
+    _unit_conversion_factors = (
+        {"'m'": Decimal("1"), "'cm'": Decimal("0.01"), "'mm'": Decimal("0.001")},
+        {
+            "'g'": Decimal("1"),
+            "'kg'": Decimal("1000"),
+            "'mg'": Decimal("0.001"),
+            "lbs": Decimal("453.59237"),
+            "'[lb_av]'": Decimal("453.59237"),
+        },
+        {
+            "'L'": Decimal("1"),
+            "'l'": Decimal("1"),
+            "'mL'": Decimal("0.001"),
+            "'ml'": Decimal("0.001"),
+        },
+    )
 
     datetime_multipliers = {
         **{key: Decimal("604800") for key in ["'wk'", "week", "weeks"]},
@@ -197,7 +212,7 @@ class FP_Quantity(FP_Type):
             value_in_seconds = self.value * self.datetime_multipliers[self.unit]
             return hash(("seconds", value_in_seconds))
         else:
-            return hash((self.value, self.unit))
+            return hash(self._in_base_unit()[:2])
 
     def __eq__(self, other):
         if isinstance(other, FP_Quantity):
@@ -210,12 +225,7 @@ class FP_Quantity(FP_Type):
                 other_value_in_seconds = other.value * self.datetime_multipliers[other.unit]
                 return self_value_in_seconds == other_value_in_seconds
             else:
-                if self.unit != other.unit:
-                    converted = FP_Quantity.conv_unit_to(self.unit, self.value, other.unit)
-                    if converted is not None:
-                        return other.value == converted.value and other.unit == converted.unit
-
-                return self.value == other.value and self.unit == other.unit
+                return self._in_base_unit()[:2] == other._in_base_unit()[:2]
         else:
             return super().__eq__(other)
 
@@ -223,20 +233,51 @@ class FP_Quantity(FP_Type):
         if isinstance(other, FP_Quantity):
             if self.unit in self._years_and_months and other.unit in self._years_and_months:
                 return self._compare_years_and_months(other, year_units=["'a'", "year", "years"])
-            else:
-                if self.unit != other.unit:
-                    converted = FP_Quantity.conv_unit_to(self.unit, self.value, other.unit)
-                    if converted is not None:
-                        reverse_converted = FP_Quantity.conv_unit_to(
-                            converted.unit, converted.value, self.unit
-                        )
-                        return (
-                            self.value == reverse_converted.value
-                            and self.unit == reverse_converted.unit
-                        )
+            elif self.unit in self._weeks_days_and_time and other.unit in self._weeks_days_and_time:
                 return self.__eq__(other)
+            else:
+                unit, a, a_digit = self._in_base_unit()
+                other_unit, b, b_digit = other._in_base_unit()
+                # Equivalence ignores digits beyond the last digit of the less precise quantity.
+                digit = max(a_digit, b_digit)
+                return unit == other_unit and round(a / digit) == round(b / digit)
         else:
             return super().__eq__(other)
+
+    def compare(self, other):
+        """
+        Returns -1, 0 or 1, or None if the units can't be compared, as for a calendar month
+        and a definite duration.
+        """
+        if self.unit in self._years_and_months and other.unit in self._years_and_months:
+            ucum_units = self._year_month_conversion_factor
+            if (self.unit in ucum_units) != (other.unit in ucum_units):
+                return None
+            a, b = (
+                q.value * 12 if q.unit in ["'a'", "year", "years"] else q.value
+                for q in (self, other)
+            )
+        elif self.unit in self._weeks_days_and_time and other.unit in self._weeks_days_and_time:
+            a, b = (q.value * self.datetime_multipliers[q.unit] for q in (self, other))
+        else:
+            unit, a, _ = self._in_base_unit()
+            other_unit, b, _ = other._in_base_unit()
+            if unit != other_unit:
+                return None
+        return (a > b) - (a < b)
+
+    def _in_base_unit(self):
+        """
+        The base unit for the unit of this quantity (itself if it can't be converted), and the
+        value and its last digit in that unit.
+        """
+        value = Decimal(str(self.value))
+        last_digit = Decimal(1).scaleb(min(0, value.as_tuple().exponent))
+        for factors in self._unit_conversion_factors:
+            if self.unit in factors:
+                factor = factors[self.unit]
+                return next(iter(factors)), value * factor, last_digit * factor
+        return self.unit, value, last_digit
 
     def conv_unit_to(fromUnit, value, toUnit):
         from_year_month_magnitude = FP_Quantity._year_month_conversion_factor.get(fromUnit)
@@ -252,36 +293,11 @@ class FP_Quantity(FP_Type):
             new_value = value_in_seconds / FP_Quantity.datetime_multipliers.get(toUnit)
             return FP_Quantity(new_value, toUnit)
 
-        from_m_cm_mm_magnitude = FP_Quantity._m_cm_mm_conversion_factor.get(fromUnit)
-        to_m_cm_mm_magnitude = FP_Quantity._m_cm_mm_conversion_factor.get(toUnit)
-        if from_m_cm_mm_magnitude and to_m_cm_mm_magnitude:
-            if (
-                fromUnit in FP_Quantity._m_cm_mm_conversion_factor
-                or toUnit in FP_Quantity._m_cm_mm_conversion_factor
-            ):
-                from_magnitude, to_magnitude = (
-                    Decimal(from_m_cm_mm_magnitude),
-                    Decimal(to_m_cm_mm_magnitude),
-                )
-            return FP_Quantity(from_magnitude * value / to_magnitude, toUnit)
-
-        from_lbs_kg_magnitude = FP_Quantity._lbs_kg_conversion_factor.get(fromUnit)
-        to_lbs_kg_magnitude = FP_Quantity._lbs_kg_conversion_factor.get(toUnit)
-        if from_lbs_kg_magnitude and to_lbs_kg_magnitude:
-            converted_value = (Decimal(from_lbs_kg_magnitude) * value) / Decimal(
-                to_lbs_kg_magnitude
-            )
-            rounded_value = converted_value.quantize(Decimal("1."), rounding=ROUND_UP)
-            return FP_Quantity(rounded_value, toUnit)
-
-        from_g_mg_magnitude = FP_Quantity._g_mg_conversion_factor.get(fromUnit)
-        to_g_mg_magnitude = FP_Quantity._g_mg_conversion_factor.get(toUnit)
-        if from_g_mg_magnitude and to_g_mg_magnitude:
-            value = Decimal(value) * Decimal(FP_Quantity._g_mg_conversion_factor[fromUnit])
-            result = (value / Decimal(FP_Quantity._g_mg_conversion_factor[toUnit])).quantize(
-                Decimal("1."), rounding=ROUND_HALF_UP
-            )
-            return FP_Quantity(result, toUnit)
+        for factors in FP_Quantity._unit_conversion_factors:
+            if fromUnit in factors and toUnit in factors:
+                converted = Decimal(str(value)) * factors[fromUnit] / factors[toUnit]
+                # Adding 0 turns 1E+3 into 1000
+                return FP_Quantity(converted + 0, toUnit)
         return None
 
     def _compare_years_and_months(self, other, year_units=None):
