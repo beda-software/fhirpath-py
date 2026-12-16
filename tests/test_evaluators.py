@@ -64,7 +64,7 @@ def simple_logic_expressions_test(resource, path, expected):
         ({"a": 42.75}, "a.floor()", [42]),
         ({"a": 42.25}, "a.round(-1)", [40]),
         ({"a": 42.25}, "a.round(0)", [42]),
-        ({"a": 42.25}, "a.round(1)", [Decimal("42.2")]),
+        ({"a": 42.25}, "a.round(1)", [Decimal("42.3")]),
         ({"a": 9}, "a.sqrt()", [3]),
         ({"a": 3}, "a.exp()", [Decimal(3).exp()]),
         ({"a": 3}, "a.ln()", [Decimal(3).ln()]),

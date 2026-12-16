@@ -1,4 +1,4 @@
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 from fhirpathpy.engine import nodes, util
 
@@ -193,18 +193,20 @@ def power(ctx, x, degree):
     return pow(num, num2)
 
 
-def rround(ctx, x, acc):
+def rround(ctx, x, acc=None):
     if is_empty(x):
         return []
 
     num = Decimal(ensure_number_singleton(x))
-    if is_empty(acc):
-        return round(num)
+    # The spec asks for a traditional round: 0.5 rounds up (away from zero),
+    # where Python's round() would round half to even.
+    if acc is None or is_empty(acc):
+        return int(num.quantize(Decimal(1), rounding=ROUND_HALF_UP))
 
     num2 = ensure_number_singleton(acc)
     degree = 10 ** Decimal(num2)
 
-    return round(num * degree) / degree
+    return (num * degree).quantize(Decimal(1), rounding=ROUND_HALF_UP) / degree
 
 
 def sqrt(ctx, x):
