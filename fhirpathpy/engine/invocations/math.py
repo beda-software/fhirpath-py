@@ -1,4 +1,5 @@
 from decimal import Decimal
+from math import fmod
 
 from fhirpathpy.engine import nodes, util
 
@@ -86,16 +87,30 @@ def div(ctx, x, y):
     return x / y
 
 
+def _is_integer(value):
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
 def intdiv(ctx, x, y):
     if y == 0:
         return []
+    if _is_integer(x) and _is_integer(y):
+        # Exact for any size: x / y goes through a float
+        quotient = (-x if x < 0 else x) // (-y if y < 0 else y)
+        return quotient if (x < 0) == (y < 0) else -quotient
     return int(x / y)
 
 
 def mod(ctx, x, y):
     if y == 0:
         return []
-
+    # The remainder of the truncated division (sign of x), as for Decimal,
+    # where Python's % on int and float takes the sign of y
+    if _is_integer(x) and _is_integer(y):
+        remainder = (-x if x < 0 else x) % (-y if y < 0 else y)
+        return -remainder if x < 0 else remainder
+    if isinstance(x, float) or isinstance(y, float):
+        return fmod(x, y)
     return x % y
 
 

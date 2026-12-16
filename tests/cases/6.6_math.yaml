@@ -116,6 +116,12 @@ tests:
   - desc: '** Can div two numbers'
     expression: n2 div n1
     result: [2]
+  - desc: '** div truncates a negative quotient towards zero'
+    expression: -7 div 2
+    result: [-3]
+  - desc: '** div is exact for integers beyond the float range'
+    expression: 100000000000000000001 div 1
+    result: [100000000000000000001]
   - desc: '** Error truncated divide array of numbers'
     expression: MathTestData.n1 div MathTestData.a3
     error: true
@@ -130,6 +136,12 @@ tests:
   - desc: '6.6.6 mod'
   - desc: '** Can mod two numbers'
     expression: n2 mod n1
+    result: [1]
+  - desc: '** mod takes the sign of the dividend'
+    expression: -7 mod 2
+    result: [-1]
+  - desc: '** mod of a negative divisor'
+    expression: 7 mod -2
     result: [1]
   - desc: '** Error reminder of truncated division array of numbers'
     expression: MathTestData.n1 mod MathTestData.a3
