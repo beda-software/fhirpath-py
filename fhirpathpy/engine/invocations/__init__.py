@@ -94,7 +94,7 @@ invocation_registry = {
     "ln": {"fn": math.ln},
     "log": {"fn": math.log, "arity": {1: ["Number"]}, "nullable": True},
     "power": {"fn": math.power, "arity": {1: ["Number"]}, "nullable": True},
-    "round": {"fn": math.rround, "arity": {1: ["Number"]}},
+    "round": {"fn": math.rround, "arity": {0: [], 1: ["Number"]}},
     "sqrt": {"fn": math.sqrt},
     "truncate": {"fn": math.truncate},
     "now": {"fn": datetime.now},
