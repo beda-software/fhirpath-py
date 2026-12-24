@@ -188,10 +188,29 @@ def subsetting_functions_test(resource, path, expected):
         ({"a": 42}, "a = 42.0", [True]),
         ({"a": 42}, "a ~ 42", [True]),
         ({"a": 42}, "a !~ 42", [False]),
+        ({"a": 1, "b": True}, "a = b", [False]),
+        ({"a": 1, "b": True}, "a != b", [True]),
+        ({"a": 0, "b": False}, "a ~ b", [False]),
+        ({"a": 1.0, "b": True}, "a = b", [False]),
+        ({"a": 1.5, "b": True}, "a ~ b", [False]),
+        ({"a": [1, 0], "b": [True, False]}, "a = b", [False]),
+        ({"a": [1, 0], "b": [True, False]}, "a ~ b", [False]),
+        ({"b": True}, "b = true", [True]),
+        ({"b": [True, False]}, "b ~ (false | true)", [True]),
     ],
 )
 def equality_functions_test(resource, path, expected):
     assert evaluate(resource, path) == expected
+
+
+def boolean_and_integer_choice_values_are_not_equal_test():
+    patient = {"resourceType": "Patient", "active": True, "multipleBirthInteger": 1}
+
+    assert evaluate(patient, "Patient.multipleBirth = true", {}, models["r4"]) == [False]
+    assert evaluate(patient, "Patient.multipleBirth ~ true", {}, models["r4"]) == [False]
+    assert evaluate(patient, "Patient.active = 1", {}, models["r4"]) == [False]
+    assert evaluate(patient, "Patient.multipleBirth = 1", {}, models["r4"]) == [True]
+    assert evaluate(patient, "Patient.active = true", {}, models["r4"]) == [True]
 
 
 @pytest.mark.parametrize(
