@@ -107,6 +107,15 @@ tests:
   - desc: '** Can raise input number to the power of given degree'
     expression: Math.n4.power(2)
     result: [64]
+  - desc: '** Can raise a negative number to an even power'
+    expression: (-2).power(2)
+    result: [4]
+  - desc: '** Can raise a negative number to an odd power'
+    expression: (-2).power(3)
+    result: [-8]
+  - desc: '** Can raise a number to a fractional power'
+    expression: 10.89.power(0.5) = 3.3
+    result: [true]
   - desc: '** Empty result if the power cannot be represented'
     expression: n6.power(1.5)
     result: []

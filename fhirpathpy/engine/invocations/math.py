@@ -187,7 +187,7 @@ def power(ctx, x, degree):
     num = Decimal(ensure_number_singleton(x))
     num2 = Decimal(ensure_number_singleton(degree))
 
-    if num < 0 or num2.to_integral_value(rounding="ROUND_FLOOR") != num2:
+    if num < 0 and num2.to_integral_value(rounding="ROUND_FLOOR") != num2:
         return []
 
     return pow(num, num2)
