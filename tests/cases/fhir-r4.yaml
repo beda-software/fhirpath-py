@@ -1391,6 +1391,26 @@ tests:
         expression: Patient.name.skip(3).given.exists() = false
         result:
           - true
+      - desc: '** testSkip5'
+        inputfile: patient-example.json
+        expression: Patient.name.skip(-1).count() = Patient.name.count()
+        result:
+          - true
+      - desc: '** testSkip6'
+        inputfile: patient-example.json
+        expression: Patient.name.skip(0).count() = Patient.name.count()
+        result:
+          - true
+      - desc: '** testSkip7'
+        inputfile: patient-example.json
+        expression: (0 | 1 | 2).skip({}).empty()
+        result:
+          - true
+      - desc: '** testSkip8'
+        inputfile: patient-example.json
+        expression: '{}.skip({}).empty()'
+        result:
+          - true
   - 'group: testTake':
       - desc: '** testTake1'
         inputfile: patient-example.json
@@ -1425,6 +1445,16 @@ tests:
       - desc: '** testTake7'
         inputfile: patient-example.json
         expression: Patient.name.take(0).given.exists() = false
+        result:
+          - true
+      - desc: '** testTake8'
+        inputfile: patient-example.json
+        expression: (0 | 1 | 2).take({}).empty()
+        result:
+          - true
+      - desc: '** testTake9'
+        inputfile: patient-example.json
+        expression: '{}.take({}).empty()'
         result:
           - true
   - 'group: testIif':
