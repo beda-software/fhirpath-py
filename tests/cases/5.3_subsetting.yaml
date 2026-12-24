@@ -132,6 +132,10 @@ tests:
     expression: Functions.coll1.coll2.attr.skip(6)
     result: []
 
+  - desc: '** skip a negative number'
+    expression: Functions.coll1.coll2.attr.skip(-1)
+    result: [1, 2, 3, 4, 5]
+
 
   - desc: '5.3.7. take(num : integer) : collection'
 # Returns a collection containing the
@@ -170,6 +174,10 @@ tests:
   - desc: '** take 5'
     expression: Functions.coll1.coll2.attr.take(5)
     result: [1, 2, 3, 4, 5]
+
+  - desc: '** take a negative number'
+    expression: Functions.coll1.coll2.attr.take(-1)
+    result: []
 
   - desc: '5.3.8. intersect(other: collection) : collection'
   - desc: '** should not depend on the order of properties in an object'

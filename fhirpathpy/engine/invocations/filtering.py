@@ -102,15 +102,15 @@ def tail_fn(ctx, x):
 
 
 def take_fn(ctx, x, n):
-    if len(x) == 0:
+    if len(x) == 0 or util.is_empty(n):
         return []
-    return x[: int(n)]
+    return x[: max(int(n), 0)]
 
 
 def skip_fn(ctx, x, n):
-    if len(x) == 0:
+    if len(x) == 0 or util.is_empty(n):
         return []
-    return x[int(n) :]
+    return x[max(int(n), 0) :]
 
 
 def of_type_fn(ctx, coll, tp):
