@@ -38,6 +38,10 @@ def item_equality(ctx, x, y):
     a = util.parse_value(x[0])
     b = util.parse_value(y[0])
 
+    # Python compares True == 1; FHIRPath has no Boolean to number conversion here
+    if isinstance(util.get_data(a), bool) != isinstance(util.get_data(b), bool):
+        return False
+
     if (
         isinstance(a, nodes.FP_Quantity)
         and isinstance(b, nodes.FP_Quantity)
@@ -117,6 +121,9 @@ def item_equivalence(ctx, x, y):
 
     if a is None or b is None:
         return a is None and b is None
+
+    if isinstance(a, bool) != isinstance(b, bool):
+        return False
 
     if isinstance(a, Decimal) or isinstance(b, Decimal):
         return is_equivalent(a, b)
