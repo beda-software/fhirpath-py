@@ -69,6 +69,9 @@ def simple_logic_expressions_test(resource, path, expected):
         ({"a": 3}, "a.exp()", [Decimal(3).exp()]),
         ({"a": 3}, "a.ln()", [Decimal(3).ln()]),
         ({"a": 3}, "a.log(3)", [Decimal(3).ln() / Decimal(3).ln()]),
+        ({"a": -2}, "a.power(3)", [-8]),
+        ({"a": 6.25}, "a.power(0.5)", [Decimal("2.5")]),
+        ({"a": -1}, "a.power(0.5)", []),
         (
             {"a": 3},
             "a.truncate()",
