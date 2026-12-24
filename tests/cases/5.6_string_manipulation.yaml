@@ -24,6 +24,10 @@ tests:
     expression: Functions.str.empty.indexOf(EmptySubstring)
     result: []
 
+  - desc: '** index of empty collection'
+    expression: Functions.str.attr.indexOf(EmptySubstring)
+    result: []
+
   - desc: '5.6.2. substring(start : integer [, length : integer]) : string'
 # If the input collection contains a single item of type string, it returns a collection with the part of the string starting at position start (zero-based). If length is given, will return at most length number of characters from the input string.
 # If start lies outside the length of the string, the function returns an empty collection. If there are less remaining characters in the string than indicated by length, the function returns just the remaining characters.
@@ -120,6 +124,10 @@ tests:
     expression: Functions.str.empty.contains('')
     result: []
 
+  - desc: '** contains empty collection'
+    expression: Functions.str.attr.contains(EmptySubstring)
+    result: []
+
   - desc: '5.6.6. upper() : string'
 
   - desc: '** upper 1'
@@ -180,6 +188,10 @@ tests:
 
   - desc: '** replace with empty collection in substitution'
     expression: Functions.str.attr.replace('', EmptySubstitution)
+    result: []
+
+  - desc: '** replace a pattern with empty collection in substitution'
+    expression: Functions.str.attr.replace('t', EmptySubstitution)
     result: []
 
   - desc: '5.6.9. matches(regex : string) : boolean'

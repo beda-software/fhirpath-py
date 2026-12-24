@@ -16,6 +16,8 @@ def ensure_string_singleton(x):
 
 
 def index_of(ctx, coll, substr):
+    if util.is_empty(substr):
+        return []
     string = ensure_string_singleton(coll)
     return string.find(substr)
 
@@ -55,6 +57,8 @@ def ends_with(ctx, coll, postfix):
 
 
 def contains_fn(ctx, coll, substr):
+    if util.is_empty(substr):
+        return []
     string = ensure_string_singleton(coll)
     return substr in string
 
@@ -154,7 +158,7 @@ def replace(ctx, coll, regex, repl):
     string = ensure_string_singleton(coll)
     if regex == "" and isinstance(repl, str):
         return repl + repl.join(character for character in string) + repl
-    if not string or not regex:
+    if not string or not regex or util.is_empty(repl):
         return []
     return string.replace(regex, repl)
 
