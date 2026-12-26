@@ -354,6 +354,20 @@ tests:
     result:
       - 3 'min'
 
+  - desc: '** should keep quantities with any unit'
+    expression: (5 'mg').combine(6 'mg').combine(5 'mg').distinct()
+    result:
+      - 5 'mg'
+      - 6 'mg'
+
+  - desc: '** isDistinct() is true for different quantities'
+    expression: (5 'mg').combine(6 'mg').isDistinct()
+    result: [true]
+
+  - desc: '** isDistinct() is false for equal quantities'
+    expression: (5 'mg').combine(5 'mg').isDistinct()
+    result: [false]
+
   - desc: '5.1.13. count() : integer'
 # Returns a collection with a single value which is
 # the integer count of the number of items in the input collection. Returns 0

@@ -30,6 +30,47 @@ tests:
     result:
       - 3 'min'
 
+  - desc: '** should keep quantities with any unit'
+    expression: (5 'mg' | 6 'mg' | 5 'mg')
+    result:
+      - 5 'mg'
+      - 6 'mg'
+
+  - desc: '** should keep a quantity next to an empty collection'
+    expression: ({} | 5 'mg')
+    result:
+      - 5 'mg'
+
+  - desc: '** should keep negative quantities'
+    expression: (-1 'mg' | -2 'mg')
+    result:
+      - -1 'mg'
+      - -2 'mg'
+
+  - desc: '** should keep quantities with different kinds of units'
+    expression: (5 'mg' | 1 year | 1 'cm')
+    result:
+      - 5 'mg'
+      - 1 year
+      - 1 'cm'
+
+  - desc: '** should keep different durations'
+    expression: (1 year | 2 years | 24 months)
+    result:
+      - 1 year
+      - 2 years
+
+  - desc: '** should keep a month and a millisecond'
+    expression: (1 month | 1 millisecond)
+    result:
+      - 1 month
+      - 1 millisecond
+
+  - desc: '** should merge equal UCUM years and months'
+    expression: (1 'a' | 1 'a' | 12 'mo')
+    result:
+      - 1 'a'
+
   - desc: '** should not depend on the order of properties in an object'
     expression: Functions.objects.group1 | Functions.objects.group2
     result:
