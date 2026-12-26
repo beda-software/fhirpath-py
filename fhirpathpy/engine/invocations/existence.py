@@ -1,5 +1,4 @@
 from collections import abc
-from decimal import Decimal
 
 from fhirpathpy.engine import nodes, util
 from fhirpathpy.engine.invocations import filtering, misc
@@ -101,54 +100,20 @@ def superset_of_fn(ctx, coll1, coll2):
 
 
 def distinct_fn(ctx, x):
-    conversion_factors = {
-        "weeks": Decimal("604800000"),
-        "'wk'": Decimal("604800000"),
-        "week": Decimal("604800000"),
-        "days": Decimal("86400000"),
-        "'d'": Decimal("86400000"),
-        "day": Decimal("86400000"),
-        "hours": Decimal("3600000"),
-        "'h'": Decimal("3600000"),
-        "hour": Decimal("3600000"),
-        "minutes": Decimal("60000"),
-        "'min'": Decimal("60000"),
-        "minute": Decimal("60000"),
-        "seconds": Decimal("1000"),
-        "'s'": Decimal("1000"),
-        "second": Decimal("1000"),
-        "milliseconds": Decimal("1"),
-        "'ms'": Decimal("1"),
-        "millisecond": Decimal("1"),
-        "years": Decimal("12"),
-        "'a'": Decimal("12"),
-        "year": Decimal("12"),
-        "months": Decimal("1"),
-        "'mo'": Decimal("1"),
-        "month": Decimal("1"),
-    }
-
     if all(isinstance(v, nodes.ResourceNode) for v in x):
         data = [v if util.is_date_time(v) or v.data is None else v.data for v in x]
         unique = util.uniq(data)
         return [nodes.ResourceNode.create_node(item) for item in unique]
 
     if all(isinstance(v, nodes.FP_Quantity) for v in x):
-        converted_values = {}
-        original_values = {}
-
-        for interval in x:
-            unit = interval.unit
-            if unit in conversion_factors:
-                converted_value = interval.value * conversion_factors[unit]
-                if converted_value not in converted_values:
-                    converted_values[converted_value] = interval.value
-                    original_values[converted_value] = interval
-
-        if len(converted_values) == 1:
-            return [list(original_values.values())[0]]
-
-        return [original_values[val] for val in util.uniq(converted_values.values())]
+        unique = {}
+        for quantity in x:
+            key = quantity
+            if quantity.unit == "'a'":
+                # Two quantities in 'a' are never equal, so compare them in months
+                key = nodes.FP_Quantity(quantity.value * 12, "'mo'")
+            unique.setdefault(key, quantity)
+        return list(unique.values())
 
     return util.uniq(x)
 
