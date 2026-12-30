@@ -197,6 +197,16 @@ def subsetting_functions_test(resource, path, expected):
         ({"a": [1, 0], "b": [True, False]}, "a ~ b", [False]),
         ({"b": True}, "b = true", [True]),
         ({"b": [True, False]}, "b ~ (false | true)", [True]),
+        ({"a": 1, "b": [True, False]}, "a in b", [False]),
+        ({"a": 1, "b": [True, False]}, "b contains a", [False]),
+        ({"b": [True, False]}, "true in b", [True]),
+        ({"a": 1, "b": True}, "a.subsetOf(b)", [False]),
+        ({"a": 1, "b": True}, "b.supersetOf(a)", [False]),
+        ({"b": True}, "b.subsetOf(true | false)", [True]),
+        ({"a": [1, 2], "b": [True, False]}, "a.intersect(b)", []),
+        ({}, "(1 | true).intersect(1 | true)", [1, True]),
+        ({"a": [1, 2], "b": True}, "a.exclude(b)", [1, 2]),
+        ({"b": [True, False]}, "b.exclude(true)", [False]),
     ],
 )
 def equality_functions_test(resource, path, expected):

@@ -1,3 +1,5 @@
+from fhirpathpy.engine import util
+
 """
 This file holds code to hande the FHIRPath Math functions.
 """
@@ -8,11 +10,7 @@ def contains_impl(ctx, a, b):
     if len(b) == 0:
         return True
 
-    for i in range(0, len(a)):
-        if a[i] == b[0]:
-            return True
-
-    return False
+    return util.is_in(b[0], a)
 
 
 def contains(ctx, a, b):
