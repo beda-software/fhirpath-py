@@ -279,6 +279,10 @@ tests:
     expression: "'a,,c'.split(',')"
     result: ['a', '', 'c']
 
+  - desc: '** split string on empty collection'
+    expression: "'a,b,c'.split({})"
+    result: []
+
   - desc: '** join string with separator'
     expression: "('a'|'b'|'c').join(',')"
     result: ['a,b,c']

@@ -74,6 +74,8 @@ def lower(ctx, coll):
 
 
 def split(ctx, coll, delimiter):
+    if util.is_empty(delimiter):
+        return []
     string = ensure_string_singleton(coll)
     return string.split(delimiter)
 

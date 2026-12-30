@@ -94,6 +94,7 @@ def math_functions_test(resource, path, expected):
         ({"a": "lorem ipsum"}, "a.contains({})", []),
         ({"a": "lorem ipsum"}, "a.replace('rem', 'l')", ["lol ipsum"]),
         ({}, "'123'.replace('2', {})", []),
+        ({}, "'a,b'.split({})", []),
         ({"a": "lorem ipsum"}, "a.matches('l.+')", [True]),
         ({"a": "lorem ipsum"}, "a.matches('k.+')", [False]),
         ({"a": "lorem ipsum"}, "a.replaceMatches('lorem|ipsum', 'go')", ["go go"]),
