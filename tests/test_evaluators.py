@@ -188,10 +188,39 @@ def subsetting_functions_test(resource, path, expected):
         ({"a": 42}, "a = 42.0", [True]),
         ({"a": 42}, "a ~ 42", [True]),
         ({"a": 42}, "a !~ 42", [False]),
+        ({"a": 1, "b": True}, "a = b", [False]),
+        ({"a": 1, "b": True}, "a != b", [True]),
+        ({"a": 0, "b": False}, "a ~ b", [False]),
+        ({"a": 1.0, "b": True}, "a = b", [False]),
+        ({"a": 1.5, "b": True}, "a ~ b", [False]),
+        ({"a": [1, 0], "b": [True, False]}, "a = b", [False]),
+        ({"a": [1, 0], "b": [True, False]}, "a ~ b", [False]),
+        ({"b": True}, "b = true", [True]),
+        ({"b": [True, False]}, "b ~ (false | true)", [True]),
+        ({"a": 1, "b": [True, False]}, "a in b", [False]),
+        ({"a": 1, "b": [True, False]}, "b contains a", [False]),
+        ({"b": [True, False]}, "true in b", [True]),
+        ({"a": 1, "b": True}, "a.subsetOf(b)", [False]),
+        ({"a": 1, "b": True}, "b.supersetOf(a)", [False]),
+        ({"b": True}, "b.subsetOf(true | false)", [True]),
+        ({"a": [1, 2], "b": [True, False]}, "a.intersect(b)", []),
+        ({}, "(1 | true).intersect(1 | true)", [1, True]),
+        ({"a": [1, 2], "b": True}, "a.exclude(b)", [1, 2]),
+        ({"b": [True, False]}, "b.exclude(true)", [False]),
     ],
 )
 def equality_functions_test(resource, path, expected):
     assert evaluate(resource, path) == expected
+
+
+def boolean_and_integer_choice_values_are_not_equal_test():
+    patient = {"resourceType": "Patient", "active": True, "multipleBirthInteger": 1}
+
+    assert evaluate(patient, "Patient.multipleBirth = true", {}, models["r4"]) == [False]
+    assert evaluate(patient, "Patient.multipleBirth ~ true", {}, models["r4"]) == [False]
+    assert evaluate(patient, "Patient.active = 1", {}, models["r4"]) == [False]
+    assert evaluate(patient, "Patient.multipleBirth = 1", {}, models["r4"]) == [True]
+    assert evaluate(patient, "Patient.active = true", {}, models["r4"]) == [True]
 
 
 @pytest.mark.parametrize(

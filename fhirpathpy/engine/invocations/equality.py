@@ -38,6 +38,9 @@ def item_equality(ctx, x, y):
     a = util.parse_value(x[0])
     b = util.parse_value(y[0])
 
+    if util.is_boolean_and_other(a, b):
+        return False
+
     if (
         isinstance(a, nodes.FP_Quantity)
         and isinstance(b, nodes.FP_Quantity)
@@ -117,6 +120,9 @@ def item_equivalence(ctx, x, y):
 
     if a is None or b is None:
         return a is None and b is None
+
+    if util.is_boolean_and_other(a, b):
+        return False
 
     if isinstance(a, Decimal) or isinstance(b, Decimal):
         return is_equivalent(a, b)

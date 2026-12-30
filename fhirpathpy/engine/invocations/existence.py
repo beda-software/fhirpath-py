@@ -89,7 +89,7 @@ def any_false_fn(ctx, items):
 def subset_of(ctx, coll1, coll2):
     # Resource date/time values compare as written, not by instant, as in fhirpath.js.
     data2 = [util.get_data(item) for item in coll2]
-    return all(util.get_data(item) in data2 for item in coll1)
+    return all(util.is_in(util.get_data(item), data2) for item in coll1)
 
 
 def subset_of_fn(ctx, coll1, coll2):

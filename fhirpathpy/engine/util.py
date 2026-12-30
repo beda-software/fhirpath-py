@@ -26,6 +26,18 @@ def get_data(value):
     return value
 
 
+def is_boolean_and_other(a, b):
+    """Tell whether only one of the values is a Boolean. Python compares True == 1."""
+    return isinstance(get_data(a), bool) != isinstance(get_data(b), bool)
+
+
+def is_in(value, coll):
+    """Tell whether the collection has the value, without Python's True == 1."""
+    return any(
+        item is value or (item == value and not is_boolean_and_other(item, value)) for item in coll
+    )
+
+
 def format_error_value(value):
     """Write a value as JSON for an error message, a date/time value as its FHIRPath text."""
     return json.dumps(get_text(value), default=str)

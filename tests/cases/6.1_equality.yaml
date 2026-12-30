@@ -79,6 +79,18 @@ tests:
       expression: "true = false"
       result: [false]
 
+    - desc: '** a boolean is not equal to an integer'
+      expression: "1 = true"
+      result: [false]
+
+    - desc: '** a boolean is not equal to an integer'
+      expression: "Ops.int1 = true"
+      result: [false]
+
+    - desc: '** a boolean is not equal to an integer in a collection'
+      expression: "(1 | 2) = (true | 2)"
+      result: [false]
+
     - desc: '** propagate empty coll'
       expression: "true = Ops.unexists"
       result: []
@@ -461,6 +473,14 @@ tests:
   #  if the input values have different levels of precision, the comparison
   #  returns false, not empty ({ }).
 
+    - desc: '** a boolean is not equivalent to an integer'
+      expression: "1 ~ true"
+      result: [false]
+
+    - desc: '** a boolean is not equivalent to an integer'
+      expression: "Ops.int1 ~ true"
+      result: [false]
+
     - 'group: Dates & Times':
       - desc:  'DateTime literal compared with DateTime'
         expression: '@2018 ~ @2018'
@@ -625,6 +645,10 @@ tests:
       expression: "true != false"
       result: [true]
 
+    - desc: '** a boolean is not equal to an integer'
+      expression: "1 != true"
+      result: [true]
+
     - desc: '** propagate empty coll'
       expression: "true != Ops.unexists"
       result: []
@@ -724,6 +748,10 @@ tests:
 
   - 'group: 6.1.4. !~ (Not Equivalent)':
 # The inverse of the equivalent operator.
+    - desc: '** a boolean is not equivalent to an integer'
+      expression: "1 !~ true"
+      result: [true]
+
     - 'group: Dates & Times':
       - desc:  'DateTime literal compared with DateTime'
         expression: '@2018 !~ @2018'
