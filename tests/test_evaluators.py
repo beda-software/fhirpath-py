@@ -72,6 +72,11 @@ def simple_logic_expressions_test(resource, path, expected):
         ({"a": -2}, "a.power(3)", [-8]),
         ({"a": 6.25}, "a.power(0.5)", [Decimal("2.5")]),
         ({"a": -1}, "a.power(0.5)", []),
+        ({"a": 0}, "a.power(-1)", []),
+        ({"a": 0}, "a.power(-0.5)", []),
+        ({"a": 0}, "a.power(0.5)", [0]),
+        ({"a": 0}, "a.power(0)", [1]),
+        ({"a": -2}, "a.power(0)", [1]),
         (
             {"a": 3},
             "a.truncate()",

@@ -116,6 +116,12 @@ tests:
   - desc: '** Can raise a number to a fractional power'
     expression: 10.89.power(0.5) = 3.3
     result: [true]
+  - desc: '** Empty result for zero to a negative power'
+    expression: 0.power(-1)
+    result: []
+  - desc: '** Zero to the power of zero is one'
+    expression: 0.power(0)
+    result: [1]
   - desc: '** Empty result if the power cannot be represented'
     expression: n6.power(1.5)
     result: []

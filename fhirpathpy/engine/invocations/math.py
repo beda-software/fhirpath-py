@@ -190,6 +190,13 @@ def power(ctx, x, degree):
     if num < 0 and num2.to_integral_value(rounding="ROUND_FLOOR") != num2:
         return []
 
+    if num == 0 and num2 < 0:
+        return []
+
+    # Decimal raises InvalidOperation for 0 ** 0
+    if num2 == 0:
+        return Decimal(1)
+
     return pow(num, num2)
 
 
